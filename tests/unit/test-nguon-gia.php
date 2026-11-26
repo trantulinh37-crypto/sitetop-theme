@@ -63,8 +63,12 @@ assert_equals( 'chac', $__ng_do( 'NONE', 'CORS', 'EMPTY' ),
 
 /* ---- 3. NGỜ nhưng CHƯA chắc — chỉ cắt tiền, KHÔNG chặn ----
    Đây là chỗ khác hẳn bản hôm qua đã phải gỡ: hôm qua chặn thẳng mọi 'none'. */
-assert_equals( 'ngo', $__ng_do( 'none', 'navigate', 'document' ),
-    'none + navigate + document = cu dieu huong nguoi dung tu mo -> chi cat tien, KHONG chan' );
+assert_equals( 'chac', $__ng_do( 'none', 'navigate', 'document' ),
+    '26/11: none + navigate + document o cong widget = bot_vuot_link (14 ngay 0 nguoi that) -> CHAN' );
+assert_equals( 'chac', $__ng_do( 'same-origin', 'navigate', 'document' ), 'same-origin + document o cong widget -> CHAN' );
+assert_equals( 'chac', $__ng_do( 'none', 'cors', 'document' ), 'Dest=document du Mode khac cung CHAN' );
+assert_equals( '', $__ng_do( 'cross-site', 'cors', 'empty' ), 'Widget that (cross-site + cors + empty) KHONG bi dung' );
+assert_equals( 'chac', $__ng_do( 'cross-site', 'navigate', 'document' ), 'Khai cross-site ma van la cu mo trang -> CHAN' );
 assert_equals( 'ngo', $__ng_do( 'none' ),
     'none ma thieu Mode/Dest -> chua du chac chan de chan' );
 assert_equals( 'ngo', $__ng_do( 'same-origin', 'cors', 'empty' ),

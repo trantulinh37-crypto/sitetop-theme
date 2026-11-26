@@ -133,9 +133,16 @@ if ( ! function_exists( 'sitetop_nguon_gia_loai' ) ) {
     function sitetop_nguon_gia_loai() {
         $s = strtolower( (string) ( $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '' ) );
         if ( $s === '' ) return '';                                  // thiếu header -> không kết luận
-        if ( $s !== 'none' && $s !== 'same-origin' ) return '';      // cross-site/same-site -> widget thật
         $m = strtolower( (string) ( $_SERVER['HTTP_SEC_FETCH_MODE'] ?? '' ) );
         $d = strtolower( (string) ( $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '' ) );
+        /* 26/11/2026 — bot Telegram "bot_vuot_link" (/bypass <link>): gọi thẳng các cổng widget
+           (xacminh, batgio, xinma) bằng header của cú MỞ TRANG (Sec-Fetch-Dest: document,
+           Mode: navigate), khai Origin = web khách. Widget thật là fetch nền → luôn empty/cors.
+           Số đo trước khi chặn: 14 ngày, 112.918 lượt qua cổng xác minh, Dest=document CHỈ có ở
+           38 lượt của bot ngày 26/11, 0 lượt được trả → xếp 'chac' (chặn tại cổng, không cấp mã)
+           thay cho 'ngo' (chỉ cắt tiền, vẫn cấp mã → bot báo "vượt link thành công"). */
+        if ( $d === 'document' || $m === 'navigate' ) return 'chac';
+        if ( $s !== 'none' && $s !== 'same-origin' ) return '';      // cross-site/same-site -> widget thật
         if ( $s === 'none' && $m === 'cors' && $d === 'empty' ) return 'chac';
         return 'ngo';
     }
