@@ -717,9 +717,29 @@ function sitetop_wd_period_detail( $uid, $period_start, $period_end ) {
 // completion_rate, completion_fit, ip_conc_fit, risk_level, bypass, change_ip, max_ip,
 // adblock, ip_over_3, top_ips, sources, top_referers, shortlinks (+ risk_label, risk_score,
 // unique_paid_ips, self_click_count, has_utm để frontend dùng).
+/* 27/11/2026 — Khung "Kiểm tra gian lận" (tab Rút tiền) chạy ~20 câu theo user + kỳ.
+   MariaDB tự chọn ghép hai chỉ mục lẻ (user_id ∩ reward_paid) thay vì chỉ mục gộp
+   idx_user_date_paid (user_id, created_at, reward_paid) dù đã ANALYZE — đo trên production:
+   0,168s → 0,034s (user 12.546 lượt), 0,138s → 0,004s (user 1.333 lượt) khi ép chỉ mục.
+   Chỉ gắn gợi ý khi chỉ mục CÓ THẬT (FORCE INDEX tên không tồn tại = lỗi SQL, hỏng cả khung). */
+if ( ! function_exists( 'sitetop_goi_y_chi_muc_user' ) ) {
+    function sitetop_goi_y_chi_muc_user() {
+        static $co = null;
+        if ( $co === null ) {
+            global $wpdb;
+            $co = (bool) $wpdb->get_var( $wpdb->prepare(
+                "SELECT COUNT(*) FROM information_schema.STATISTICS
+                  WHERE table_schema = DATABASE() AND table_name = %s AND index_name = 'idx_user_date_paid'",
+                $wpdb->prefix . 'sitetop_shortlink_visits' ) );
+        }
+        return $co ? ' FORCE INDEX (idx_user_date_paid)' : '';
+    }
+}
+
 function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:00:00', $period_end = null) {
     global $wpdb;
     $p = $wpdb->prefix . 'sitetop_';
+    $hint = sitetop_goi_y_chi_muc_user();
     if ($period_end === null) {
         $period_end = function_exists('sitetop_current_time') ? sitetop_current_time() : current_time('mysql');
     }
@@ -759,18 +779,18 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
 
     // Period-scoped counters
     $clicks = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
 
     $views = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND (step='verified' OR customer_paid=1)
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
 
     $paid_views = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND reward_paid=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
@@ -778,25 +798,25 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     $completion_rate = $clicks > 0 ? round($paid_views / $clicks * 100, 1) : 0;
 
     $change_ip = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND ip_changed=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
 
     $bypass = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND is_bypass=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
 
     $adblock = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND adblock_detected=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
 
     $max_ip = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$p}shortlink_visits
+        "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND ip_limit_exceeded=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
@@ -804,14 +824,14 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     $ip_over_3 = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM (
             SELECT ip_address, COUNT(*) as cnt
-            FROM {$p}shortlink_visits
+            FROM {$p}shortlink_visits{$hint}
             WHERE user_id=%d AND reward_paid=1
             AND created_at > %s AND created_at <= %s
             GROUP BY ip_address HAVING cnt > 3
         ) t", $uid, $period_start, $period_end));
 
     $unique_paid_ips = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(DISTINCT ip_address) FROM {$p}shortlink_visits
+        "SELECT COUNT(DISTINCT ip_address) FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND reward_paid=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
@@ -829,7 +849,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
         $or = implode(' OR ', array_fill(0, count($patterns), 'referer LIKE %s'));
         $params = array_merge(array($uid, $period_start, $period_end), $patterns);
         $self_click_count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$p}shortlink_visits
+            "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
              WHERE user_id=%d AND reward_paid=1
              AND created_at > %s AND created_at <= %s
              AND ($or)",
@@ -860,7 +880,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
             WHERE reward_paid=1 AND created_at > %s AND created_at <= %s
             AND ip_address IN (
                 SELECT ip_address FROM (
-                    SELECT DISTINCT ip_address FROM {$p}shortlink_visits
+                    SELECT DISTINCT ip_address FROM {$p}shortlink_visits{$hint}
                     WHERE user_id=%d AND reward_paid=1 AND created_at > %s AND created_at <= %s
                 ) my_ips
             )
@@ -873,7 +893,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     $dk_bp = sitetop_wd_dieu_kien_bypass();
     $bp_row = $wpdb->get_row($wpdb->prepare(
         "SELECT COALESCE(SUM({$dk_bp['ngia']}),0) AS ngia, COALESCE(SUM({$dk_bp['tua']}),0) AS tua
-           FROM {$p}shortlink_visits v
+           FROM {$p}shortlink_visits v{$hint}
           WHERE v.user_id=%d AND v.created_at > %s AND v.created_at <= %s",
         $uid, $period_start, $period_end));
     $bp_ngia = (int) ( $bp_row->ngia ?? 0 );
@@ -889,7 +909,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     // Top IPs
     $top_ips = $wpdb->get_results($wpdb->prepare(
         "SELECT ip_address, COUNT(*) as cnt, COALESCE(SUM(reward_amount),0) as earned
-         FROM {$p}shortlink_visits
+         FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND reward_paid=1
          AND created_at > %s AND created_at <= %s
          GROUP BY ip_address ORDER BY cnt DESC LIMIT 1000",
@@ -898,7 +918,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     // Source badges
     $sources_raw = $wpdb->get_results($wpdb->prepare(
         "SELECT referer, COUNT(*) as cnt
-         FROM {$p}shortlink_visits
+         FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND reward_paid=1
          AND created_at > %s AND created_at <= %s
          GROUP BY referer ORDER BY cnt DESC LIMIT 1000",
@@ -916,7 +936,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     $utm_group  = $has_utm ? ', utm_source, utm_medium, utm_campaign' : '';
     $top_referers = $wpdb->get_results($wpdb->prepare(
         "SELECT referer{$utm_select}, COUNT(*) as cnt, COALESCE(SUM(reward_amount),0) as earned
-         FROM {$p}shortlink_visits
+         FROM {$p}shortlink_visits{$hint}
          WHERE user_id=%d AND reward_paid=1
          AND created_at > %s AND created_at <= %s
          GROUP BY referer{$utm_group}
@@ -926,7 +946,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     // Shortlinks
     $shortlinks = $wpdb->get_results($wpdb->prepare(
         "SELECT us.code, us.original_url, COUNT(*) as views, COALESCE(SUM(v.reward_amount),0) as earned
-         FROM {$p}shortlink_visits v
+         FROM {$p}shortlink_visits v{$hint}
          INNER JOIN {$p}user_shortlinks us ON v.shortlink_id=us.id
          WHERE v.user_id=%d AND v.reward_paid=1
          AND v.created_at > %s AND v.created_at <= %s
@@ -936,7 +956,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
     // Per-shortlink source breakdown
     $sl_refs_raw = $wpdb->get_results($wpdb->prepare(
         "SELECT us.code, v.referer, COUNT(*) as cnt
-         FROM {$p}shortlink_visits v
+         FROM {$p}shortlink_visits v{$hint}
          INNER JOIN {$p}user_shortlinks us ON v.shortlink_id=us.id
          WHERE v.user_id=%d AND v.reward_paid=1
          AND v.created_at > %s AND v.created_at <= %s

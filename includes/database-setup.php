@@ -457,6 +457,8 @@ function sitetop_create_tables() {
     $composite_indexes = array(
         array( "{$p}shortlink_visits", 'idx_camp_date_step', '(campaign_id, created_at, step)' ),
         array( "{$p}shortlink_visits", 'idx_ip_step_date', '(ip_address, step, created_at)' ),
+        // 27/11/2026 — khung Kiểm tra gian lận (tab Rút tiền): truy vấn theo user + kỳ
+        array( "{$p}shortlink_visits", 'idx_user_date_paid', '(user_id, created_at, reward_paid)' ),
         array( "{$p}customer_transactions", 'idx_cust_type_amount', '(customer_id, type, amount)' ),
         array( "{$p}customer_deposits", 'idx_cust_status', '(customer_id, status)' ),
         array( "{$p}transactions", 'idx_user_type', '(user_id, type)' ),
