@@ -65,6 +65,60 @@ function sitetop_so_lieu_admin( $khoa, $giay, $tinh ) {
     return $v;
 }
 
+/* 27/11/2026 (chủ site: "tối ưu lại tốc độ load trang khi chuyển thao tác các danh mục .net").
+   Đo production: khi số đã giữ còn hạn, mọi trang admin dựng trong ~0,2 giây. Nhưng cứ 5–10 phút số giữ hết
+   hạn và người bấm đúng lúc đó gánh trọn phép quét cả bảng: Tổng quan 2,3 giây (tổng khách trả quét 593 nghìn
+   dòng customer_transactions mất 1,5 giây), Visits 0,8 giây, còn Rút tiền tính lại tổng thưởng user (0,17 giây)
+   MỖI LẦN mở vì chưa dùng số giữ.
+   Cách sửa — KHÔNG đổi con số nào, cùng câu SQL: các phép tính nặng thành hàm có tên, và cron 5 phút tính sẵn
+   (đặt hạn dài hơn chu kỳ cron) CHỈ KHI có admin mở trang trong 30 phút qua — không ai dùng admin thì không
+   tốn CSDL. ?lam_moi=1 vẫn tính lại ngay như cũ. */
+function sitetop_tinh_ov_tong_view() {
+    global $wpdb; $p = $wpdb->prefix . 'sitetop_';
+    return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}shortlink_visits WHERE (step='verified' OR customer_paid=1)" );
+}
+function sitetop_tinh_ov_khach_tra() {
+    global $wpdb; $p = $wpdb->prefix . 'sitetop_';
+    return (float) $wpdb->get_var( "SELECT GREATEST(0, -COALESCE(SUM(amount),0)) FROM {$p}customer_transactions WHERE type='campaign_view'" );
+}
+function sitetop_tinh_ov_user_kiem() {
+    global $wpdb; $p = $wpdb->prefix . 'sitetop_';
+    return (float) $wpdb->get_var( "SELECT COALESCE(SUM(amount),0) FROM {$p}transactions WHERE type='shortlink_reward'" );
+}
+function sitetop_tinh_vi_the() {
+    global $wpdb; $p = $wpdb->prefix . 'sitetop_';
+    $het = function_exists( 'sitetop_get_visit_expiry_seconds' ) ? sitetop_get_visit_expiry_seconds() : 600;
+    $moc = date( 'Y-m-d H:i:s', strtotime( sitetop_current_time() ) - $het );
+    return $wpdb->get_row( $wpdb->prepare(
+        "SELECT COUNT(*) as total,
+            SUM(CASE WHEN step='verified' OR customer_paid=1 THEN 1 ELSE 0 END) as completed,
+            SUM(CASE WHEN step != 'verified' AND step <> 'rejected' AND verified_at IS NULL AND reward_paid = 0 AND created_at <= %s THEN 1 ELSE 0 END) as expired,
+            SUM(CASE WHEN is_bypass=1 THEN 1 ELSE 0 END) as bypass
+         FROM {$p}shortlink_visits", $moc
+    ) );
+}
+
+/* Đánh dấu "admin đang dùng" (30 phút). Chỉ ghi khi dấu đã hết — mỗi lượt admin chỉ thêm 1 câu đọc. */
+add_action( 'admin_init', function () {
+    if ( ! current_user_can( 'manage_options' ) ) return;
+    if ( get_transient( 'sitetop_admin_dang_dung' ) === false ) set_transient( 'sitetop_admin_dang_dung', 1, 30 * MINUTE_IN_SECONDS );
+} );
+
+function sitetop_lam_am_so_lieu_admin() {
+    if ( get_transient( 'sitetop_admin_dang_dung' ) === false ) return false;
+    /* Hạn 15 phút > chu kỳ cron 5 phút: cron trễ một nhịp vẫn còn số; số hiển thị cũ nhất ~5 phút như trước. */
+    foreach ( array( 'ov_tong_view', 'ov_khach_tra', 'ov_user_kiem', 'vi_the' ) as $khoa ) {
+        $v = call_user_func( 'sitetop_tinh_' . $khoa );
+        if ( $khoa === 'vi_the' && ! is_object( $v ) ) continue;   // lỗi CSDL thì giữ số cũ, để tab tự tính
+        set_transient( 'sitetop_sl_' . $khoa, $v, 15 * MINUTE_IN_SECONDS );
+    }
+    return true;
+}
+/* Ưu tiên 99: chạy SAU các việc 5 phút khác (tự dừng camp, cầu nối .one) để không làm chúng trễ ~3 giây.
+   Đo production 27/11: 4 câu tốn ~2,9 giây chờ CSDL nhưng chỉ 0,002 giây CPU PHP — giới hạn 30 giây
+   max_execution_time của cron (wget wp-cron.php) chỉ tính CPU nên không chạm. */
+add_action( 'sitetop_5min_cron', 'sitetop_lam_am_so_lieu_admin', 99 );
+
 /* TRANG KHÁCH HÀNG (11/10/2026) — sự cố ngay sau đợt tối ưu admin: một khách lớn (#426, ~53 nghìn giao dịch trừ tiền,
    25 camp) tải đi tải lại trang tổng quan (trang tự tải lại sau mỗi lần lưu camp); mỗi lần tải chạy ~70 truy vấn quét
    toàn bộ lịch sử của khách — riêng biểu đồ 30 ngày là 60 câu DATE(created_at)=ngày (~2,4 triệu dòng). Vài lần tải chồng

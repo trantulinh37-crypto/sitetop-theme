@@ -145,7 +145,11 @@ assert_true( strpos( $__td_vi, "if ( \$where === 'WHERE 1=1' && empty( \$args ) 
           && strpos( $__td_vi, "\$stats = sitetop_so_lieu_admin( 'vi_the', 300" ) !== false
           && strpos( $__td_vi, '$stats->in_progress = (int) $wpdb->get_var' ) !== false, 'Visits: the thong ke giu 5 phut, "Dang lam" tinh tuoi; khong loc thi tong = the Tong' );
 assert_true( (int) strpos( $__td_vi, "\$stats = sitetop_so_lieu_admin( 'vi_the'" ) < (int) strpos( $__td_vi, '$total = (int) $stats->total;' ), 'Visits: the thong ke tinh TRUOC khi dung lam tong' );
-assert_true( substr_count( $__td_vi, 'SELECT COUNT(*) as total,' ) === 1, 'Visits: khong con cau thong ke thu hai (quet ca bang lan nua)' );
+/* 27/11/2026: câu thống kê thẻ nằm trong sitetop_tinh_vi_the() — tab không còn câu nào, hàm có đúng một. */
+$__td_adm = (string) file_get_contents( $__td_goc . '/includes/admin-dashboard.php' );
+$__td_vt  = strpos( $__td_adm, 'function sitetop_tinh_vi_the()' );
+$__td_vt  = $__td_vt === false ? '' : substr( $__td_adm, $__td_vt, strpos( $__td_adm, "\n}\n", $__td_vt ) - $__td_vt );
+assert_true( substr_count( $__td_vi, 'SELECT COUNT(*) as total,' ) === 0 && substr_count( $__td_vt, 'SELECT COUNT(*) as total,' ) === 1, 'Visits: khong con cau thong ke thu hai (quet ca bang lan nua)' );
 
 $__td_dq = substr( $__td_us, (int) strpos( $__td_us, '$data_query = "SELECT' ), 1800 );
 $__td_dq = substr( $__td_dq, 0, (int) strpos( $__td_dq, '$data_args' ) );

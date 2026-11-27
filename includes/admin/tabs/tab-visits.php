@@ -196,15 +196,7 @@ $count_sql = "SELECT COUNT(*) FROM {$prefix}shortlink_visits v LEFT JOIN {$prefi
 /* Tốc độ (11/10/2026): thẻ thống kê tính TRƯỚC (giữ 5 phút, trừ "Đang làm" luôn tính tươi bằng khoảng
    created_at có chỉ mục). Không lọc gì thì tổng số dòng chính là thẻ "Tổng" — các LEFT JOIN đều nối vào khoá
    chính nên không nhân dòng — khỏi quét cả bảng lần thứ hai chỉ để phân trang. */
-$stats = sitetop_so_lieu_admin( 'vi_the', 300, function () use ( $wpdb, $prefix, $expiry_cutoff ) {
-    return $wpdb->get_row($wpdb->prepare(
-        "SELECT COUNT(*) as total,
-            SUM(CASE WHEN step='verified' OR customer_paid=1 THEN 1 ELSE 0 END) as completed,
-            SUM(CASE WHEN step != 'verified' AND step <> 'rejected' AND verified_at IS NULL AND reward_paid = 0 AND created_at <= %s THEN 1 ELSE 0 END) as expired,
-            SUM(CASE WHEN is_bypass=1 THEN 1 ELSE 0 END) as bypass
-         FROM {$prefix}shortlink_visits", $expiry_cutoff
-    ));
-} );
+$stats = sitetop_so_lieu_admin( 'vi_the', 300, 'sitetop_tinh_vi_the' );   // 27/11: cùng câu SQL, cron tính sẵn
 if ( ! is_object( $stats ) ) $stats = (object) array( 'total' => 0, 'completed' => 0, 'expired' => 0, 'bypass' => 0 );
 $stats->in_progress = (int) $wpdb->get_var($wpdb->prepare(
     "SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE created_at > %s AND step IN ('started','google_clicked','target_visited','code_shown')",

@@ -14,6 +14,11 @@
 $__hh_goc = dirname( __DIR__, 2 );
 $__hh_ver = (string) file_get_contents( $__hh_goc . '/includes/shortlink-verification.php' );
 $__hh_tab = (string) file_get_contents( $__hh_goc . '/includes/admin/tabs/tab-visits.php' );
+/* 27/11/2026: câu thống kê thẻ Visits chuyển vào sitetop_tinh_vi_the() (admin-dashboard.php) để cron tính sẵn —
+   ghép thân hàm vào để các kiểm tra công thức bên dưới vẫn đọc đúng câu SQL thật. */
+$__hh_ad = (string) file_get_contents( $__hh_goc . '/includes/admin-dashboard.php' );
+$__hh_a  = strpos( $__hh_ad, 'function sitetop_tinh_vi_the()' );
+$__hh_tab .= "\n" . ( $__hh_a === false ? '' : substr( $__hh_ad, $__hh_a, strpos( $__hh_ad, "\n}\n", $__hh_a ) - $__hh_a ) );
 $__hh_fn  = (string) file_get_contents( $__hh_goc . '/includes/shortlink-functions.php' );
 
 /* ---- (1) Lúc tính tiền: hết giờ là thoát TRƯỚC khi đụng tới tiền ---- */

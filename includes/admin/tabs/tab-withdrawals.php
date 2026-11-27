@@ -101,7 +101,7 @@ $stats_total = (float) $wpdb->get_var("SELECT COALESCE(SUM(amount),0) FROM {$pre
 $stats_completed = (float) $wpdb->get_var("SELECT COALESCE(SUM(amount),0) FROM {$prefix}withdrawals WHERE status='completed'");
 $stats_pending_amt = (float) $wpdb->get_var("SELECT COALESCE(SUM(amount),0) FROM {$prefix}withdrawals WHERE status='pending'");
 $stats_approved_amt = (float) $wpdb->get_var("SELECT COALESCE(SUM(amount),0) FROM {$prefix}withdrawals WHERE status='approved'");
-$stats_total_earned = (float) $wpdb->get_var("SELECT COALESCE(SUM(amount),0) FROM {$prefix}transactions WHERE type='shortlink_reward'");
+$stats_total_earned = (float) sitetop_so_lieu_admin( 'ov_user_kiem', 600, 'sitetop_tinh_ov_user_kiem' );   // 27/11: dùng chung số giữ với Tổng quan (cùng câu SQL)
 $stats_pending_cnt = isset($counts['pending']) ? (int)$counts['pending']->cnt : 0;
 $stats_approved_cnt = isset($counts['approved']) ? (int)$counts['approved']->cnt : 0;
 $stats_balance = (float) $wpdb->get_var("SELECT COALESCE(SUM(balance),0) FROM {$prefix}user_balance WHERE balance > 0");
