@@ -186,6 +186,14 @@ if ( ! function_exists( 'sitetop_nguon_gia_xu_ly' ) ) {
    Đo 14 ngày trước khi làm: 36 lượt bị gắn dấu rồi vẫn được cấp mã, trong đó 10 lượt mang
    dấu "chac". Cả 36 lượt KHÔNG lượt nào trả thưởng cho user hay trừ tiền khách — nên chốt
    này không đổi một đồng nào, chỉ chặn sớm hơn cho sạch. */
+/* Cú bàn giao (fetch ngầm của trang nhiệm vụ) mà mang header "mở trang" — xem sitetop_ajax_task_handoff(). */
+if ( ! function_exists( 'sitetop_ban_giao_kieu_mo_trang' ) ) {
+    function sitetop_ban_giao_kieu_mo_trang() {
+        $d = strtolower( (string) ( $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '' ) );
+        $m = strtolower( (string) ( $_SERVER['HTTP_SEC_FETCH_MODE'] ?? '' ) );
+        return $d === 'document' || $m === 'navigate';
+    }
+}
 if ( ! function_exists( 'sitetop_nguon_gia_da_danh_dau' ) ) {
     function sitetop_nguon_gia_da_danh_dau( $sid ) {
         $sid = (string) $sid;
@@ -1011,6 +1019,22 @@ function sitetop_ajax_task_handoff() {
         wp_send_json_error('IP mismatch');
     }
 
+    /* 28/11/2026 — bot Telegram "bot_vuot_link" bản mới: sau khi 3 cổng widget chặn Dest=document
+       (26/11), nó sửa header ở cổng widget cho giống hệt widget thật (cross-site/cors/empty) nhưng
+       VẪN gọi bàn giao bằng kiểu "mở trang": Sec-Fetch-Site=none, Dest=document. Trang nhiệm vụ thật
+       gọi bàn giao bằng fetch() ngầm → luôn same-origin/cors/empty (hoặc thiếu hẳn header ở trình
+       duyệt cũ) — trình duyệt KHÔNG BAO GIỜ gửi Dest=document cho fetch().
+       Đo 60 ngày .net (~500 nghìn lượt bàn giao): kiểu document chỉ có ở họ công cụ này (13 tài khoản
+       chillmod, henry2612, cchogtrafix1…, từ 26/11; trước đó chỉ #1311004 ngày 02/11 — bot trộn),
+       0 người thật. Gắn dấu 'chac' cho PHIÊN → cổng xác minh / bắt giờ / xin mã đọc dấu và không cấp
+       mã. Gắn SAU khi đã chứng minh chủ phiên (IP/cookie/session) để người ngoài biết mã phiên không
+       gắn dấu oan được. Vẫn trả "thành công" như thường — không lộ luật. Chỉ chặn theo phiên. */
+    if ( sitetop_ban_giao_kieu_mo_trang() && (int) sitetop_get_option( 'nguon_gia_muc', 2 ) >= 2 ) {
+        set_transient( 'sitetop_nguongia_' . $sid, 'chac', 2 * HOUR_IN_SECONDS );
+        sitetop_ghi_vet( $sid, 'nguon_gia', 'loai=chac cong=bangiao' );
+        sitetop_canh_bao_nguon_gia( $sid, 'bangiao', 'chac' );
+    }
+
     $wpdb->update("{$p}shortlink_visits", array( 'unlock_active' => 1 ), array( 'id' => (int) $visit->id ));
     set_transient( 'sitetop_handoff_' . $sid, time(), SITETOP_HANDOFF_TTL );
     delete_transient( 'sitetop_hoff_loi_' . $sid );   // cấp được rồi thì lỗi cũ vô nghĩa
@@ -1607,6 +1631,10 @@ function sitetop_ajax_widget_start_timer() {
     sitetop_ghi_vet( $sid, 'batgio' );
     sitetop_tuagio_chan( $sid, 'batgio' );   // dính tua giờ thì không cho bấm bắt đầu nữa
     if ( sitetop_nguon_gia_xu_ly( $sid, 'batgio' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
+    if ( sitetop_nguon_gia_da_danh_dau( $sid ) ) {   // dấu 'chac' từ cổng trước (28/11)
+        sitetop_ghi_vet( $sid, 'chan_nguongia_cu', 'batgio' );
+        wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
+    }
     if ( sitetop_ref_lech_xu_ly( $sid, 'batgio' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
 
     $rate = sitetop_rate_limit_check('shortlink_click');
@@ -1934,6 +1962,12 @@ function sitetop_ajax_widget_verify_access() {
 
     // Nguồn gọi giả: chặn ở ĐÂY là công cụ không lấy được cờ url_matched, tức không có mã.
     if ( sitetop_nguon_gia_xu_ly( $visit->session_id, 'xacminh' ) === 'chan' ) {
+        $result['reason'] = 'nguon_gia';
+        wp_send_json_success( $result ); return;
+    }
+    // Phiên đã bị gắn dấu 'chac' từ trước (vd bàn giao kiểu mở trang, 28/11) → không cấp cờ url_matched.
+    if ( sitetop_nguon_gia_da_danh_dau( $visit->session_id ) ) {
+        sitetop_ghi_vet( $visit->session_id, 'chan_nguongia_cu', 'xacminh' );
         $result['reason'] = 'nguon_gia';
         wp_send_json_success( $result ); return;
     }
