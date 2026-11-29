@@ -186,6 +186,29 @@ if ( ! function_exists( 'sitetop_nguon_gia_xu_ly' ) ) {
    Đo 14 ngày trước khi làm: 36 lượt bị gắn dấu rồi vẫn được cấp mã, trong đó 10 lượt mang
    dấu "chac". Cả 36 lượt KHÔNG lượt nào trả thưởng cho user hay trừ tiền khách — nên chốt
    này không đổi một đồng nào, chỉ chặn sớm hơn cho sạch. */
+/* 29/11/2026 — bot_vuot_link bản 3: header mọi cổng đã giống hệt trình duyệt thật (kể cả bàn giao),
+   nhưng HÀNH VI vẫn lộ. Widget thật chỉ gửi báo cáo hành vi (sitetop_report_behavior) lúc RỜI TRANG
+   (beforeunload) — đi kèm dấu rời trang (sitetop_widget_left). Bot gửi nó ngay trước khi xin mã, cùng
+   giây, không hề rời trang; lượt mở link khai referer đúng chuỗi https://www.google.com/ và máy Windows.
+   Đo 60 ngày .net: 146 lượt khớp đủ bốn điều kiện — TẤT CẢ thuộc 14 tài khoản của họ công cụ này, chỉ từ
+   26/11 (bản mới từ 28/11 14:00: 53/53 lượt khớp); 0 người thật (kể cả người thật có referer google.com
+   như chithuong/moneytask tháng 10 — họ không gửi hành vi sát lúc xin mã). .one: 0 lượt.
+   Chỉ soi khi đủ điều kiện rẻ trước (UA Windows + có báo cáo hành vi ≤3 giây + chưa rời trang) rồi mới
+   đọc referer — không thêm truy vấn cho lượt thường. */
+if ( ! function_exists( 'sitetop_hanh_vi_sat_xin_ma' ) ) {
+    function sitetop_hanh_vi_sat_xin_ma( $sid ) {
+        $sid = (string) $sid;
+        if ( $sid === '' || (int) sitetop_get_option( 'nguon_gia_muc', 2 ) < 2 ) return false;
+        if ( stripos( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 'Windows NT' ) === false ) return false;
+        $hv = (int) get_transient( 'sitetop_hv_' . $sid );
+        if ( $hv <= 0 || time() - $hv > 3 ) return false;
+        if ( get_transient( 'sitetop_left_' . $sid ) ) return false;      // đã rời trang thật → báo cáo hành vi là bình thường
+        global $wpdb;
+        $ref = (string) $wpdb->get_var( $wpdb->prepare(
+            "SELECT referer FROM {$wpdb->prefix}sitetop_shortlink_visits WHERE session_id = %s ORDER BY id DESC LIMIT 1", $sid ) );
+        return $ref === 'https://www.google.com/';
+    }
+}
 /* Cú bàn giao (fetch ngầm của trang nhiệm vụ) mà mang header "mở trang" — xem sitetop_ajax_task_handoff(). */
 if ( ! function_exists( 'sitetop_ban_giao_kieu_mo_trang' ) ) {
     function sitetop_ban_giao_kieu_mo_trang() {
@@ -602,6 +625,13 @@ function sitetop_ajax_get_code() {
         sitetop_ghi_vet( $sid, 'chan_nguongia_cu', 'xinma' );
         wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     }
+    // Báo cáo hành vi sát lúc xin mã mà không rời trang (bot_vuot_link bản 3, 29/11) — xem sitetop_hanh_vi_sat_xin_ma().
+    if ( sitetop_hanh_vi_sat_xin_ma( $sid ) ) {
+        set_transient( 'sitetop_nguongia_' . $sid, 'chac', 2 * HOUR_IN_SECONDS );
+        sitetop_ghi_vet( $sid, 'nguon_gia', 'loai=chac cong=xinma_hv' );
+        sitetop_canh_bao_nguon_gia( $sid, 'xinma_hv', 'chac' );
+        wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
+    }
     // Referer lệch Origin (24/09/2026) — CÙNG câu báo lỗi với lớp trên để không lộ luật nào đã bắt.
     if ( sitetop_ref_lech_xu_ly( $sid, 'xinma' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     $rate = sitetop_rate_limit_check('get_code');
@@ -678,6 +708,10 @@ function sitetop_ajax_report_behavior() {
     $sid = sanitize_text_field($_POST['session_id'] ?? '');
     if (!$sid) wp_send_json_error('Missing');
     sitetop_ghi_vet( $sid, 'hanhvi' );
+    // Mốc báo cáo hành vi cho chốt sitetop_hanh_vi_sat_xin_ma() (29/11). Chỉ máy Windows — đúng phạm vi chốt đọc.
+    if ( stripos( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 'Windows NT' ) !== false ) {
+        set_transient( 'sitetop_hv_' . $sid, time(), 30 * MINUTE_IN_SECONDS );
+    }
     $rate = sitetop_rate_limit_check('shortlink_click');
     if ( ! $rate['allowed'] ) wp_send_json_error('Rate limited');
     global $wpdb; $p = $wpdb->prefix . 'sitetop_';
@@ -1370,6 +1404,7 @@ function sitetop_ajax_change_keyword() {
         'sitetop_handoff_noi_',       'sitetop_s1host_',       'sitetop_nhip1_',
         'sitetop_nguongia_',         'sitetop_reflech_',      'sitetop_tuagio_',
         'sitetop_nhipnhanh_',
+        'sitetop_hv_',                // 29/11: mốc báo cáo hành vi (chốt hành vi sát lúc xin mã)
             'sitetop_cn_ma_', 'sitetop_cn_hoi_',   // cầu nối .net ⇄ .one: marker mã-do-nguồn-cấp + throttle hỏi nguồn (phiên cũ không được kéo sang phiên mới)
 ) as $_khoa ) {
         delete_transient( $_khoa . $sid );
