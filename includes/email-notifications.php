@@ -385,12 +385,25 @@ function sitetop_send_withdrawal_status_email( $withdrawal_id, $new_status ) {
    NGUỒN FILE GỐC ĐƯỢC DUYỆT (30/11/2026)
    ============================================================ */
 
+/* Giãn cách (chủ site 30/11/2026): mỗi user chỉ nhận email DUYỆT tối đa 1 lần / 12 giờ, và email
+   TỪ CHỐI tối đa 1 lần / 12 giờ (hai loại đếm riêng). Admin duyệt / từ chối tiếp trong 12 giờ đó
+   thì không gửi nữa. Mốc chỉ ghi khi wp_mail báo gửi được — gửi hỏng thì lần sau vẫn thử lại. */
+if ( ! defined( 'SITETOP_EMAIL_NGUON_GIAN_CACH' ) ) define( 'SITETOP_EMAIL_NGUON_GIAN_CACH', 12 * HOUR_IN_SECONDS );
+function sitetop_email_nguon_con_gian_cach( $user_id, $loai ) {
+    $luc = (int) get_user_meta( (int) $user_id, 'sitetop_email_nguon_' . $loai . '_luc', true );
+    return $luc > 0 && ( time() - $luc ) < SITETOP_EMAIL_NGUON_GIAN_CACH;
+}
+function sitetop_email_nguon_ghi_moc( $user_id, $loai ) {
+    update_user_meta( (int) $user_id, 'sitetop_email_nguon_' . $loai . '_luc', time() );
+}
+
 /**
  * Email cho User khi admin duyệt nguồn file gốc. $texts = các nguồn vừa duyệt.
  * Trả true/false theo wp_mail (để test và nhật ký).
  */
 function sitetop_send_source_approved_email( $user_id, $texts = array() ) {
     if ( ! sitetop_get_option( 'email_source_approved', 1 ) ) return false;
+    if ( sitetop_email_nguon_con_gian_cach( $user_id, 'duyet' ) ) return false;
     $u = get_user_by( 'id', (int) $user_id );
     if ( ! $u || ! is_email( $u->user_email ) ) return false;
 
@@ -412,7 +425,9 @@ function sitetop_send_source_approved_email( $user_id, $texts = array() ) {
     $content .= '<div style="text-align:center;margin:24px 0 8px"><a href="' . esc_url( home_url( '/user' ) ) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 30px;border-radius:10px;font-weight:700;font-size:14px">Vào bảng điều khiển</a></div>';
 
     $subject = '[' . get_bloginfo( 'name' ) . '] ' . $title;
-    return (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+    $ok = (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+    if ( $ok ) sitetop_email_nguon_ghi_moc( $user_id, 'duyet' );
+    return $ok;
 }
 
 /**
@@ -420,6 +435,7 @@ function sitetop_send_source_approved_email( $user_id, $texts = array() ) {
  */
 function sitetop_send_source_rejected_email( $user_id, $texts = array(), $ly_do = '' ) {
     if ( ! sitetop_get_option( 'email_source_rejected', 1 ) ) return false;
+    if ( sitetop_email_nguon_con_gian_cach( $user_id, 'tuchoi' ) ) return false;
     $u = get_user_by( 'id', (int) $user_id );
     if ( ! $u || ! is_email( $u->user_email ) ) return false;
 
@@ -446,7 +462,9 @@ function sitetop_send_source_rejected_email( $user_id, $texts = array(), $ly_do 
     $content .= '<div style="text-align:center;margin:24px 0 8px"><a href="' . esc_url( home_url( '/user' ) ) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 30px;border-radius:10px;font-weight:700;font-size:14px">Vào bảng điều khiển</a></div>';
 
     $subject = '[' . get_bloginfo( 'name' ) . '] ' . $title;
-    return (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+    $ok = (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+    if ( $ok ) sitetop_email_nguon_ghi_moc( $user_id, 'tuchoi' );
+    return $ok;
 }
 
 /* ============================================================

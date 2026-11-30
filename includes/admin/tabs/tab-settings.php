@@ -614,8 +614,8 @@ function ddosPermUnblock(btn,ip){
 
     <h3 style="margin:20px 0 10px;font-size:13px;font-weight:700;color:#1d2327">Duyệt nguồn file gốc</h3>
     <div class="ln-grid">
-        <div class="ln-field"><label>Nguồn được duyệt</label><select name="email_source_approved"><option value="1" <?php selected(_lno('email_source_approved',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_approved',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User khi admin duyệt nguồn</div></div>
-        <div class="ln-field"><label>Nguồn bị từ chối</label><select name="email_source_rejected"><option value="1" <?php selected(_lno('email_source_rejected',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_rejected',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User kèm lý do khi bị từ chối</div></div>
+        <div class="ln-field"><label>Nguồn được duyệt</label><select name="email_source_approved"><option value="1" <?php selected(_lno('email_source_approved',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_approved',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User khi admin duyệt nguồn (tối đa 1 lần / 12 giờ)</div></div>
+        <div class="ln-field"><label>Nguồn bị từ chối</label><select name="email_source_rejected"><option value="1" <?php selected(_lno('email_source_rejected',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_rejected',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User kèm lý do khi bị từ chối (tối đa 1 lần / 12 giờ)</div></div>
     </div>
 
     <h3 style="margin:20px 0 10px;font-size:13px;font-weight:700;color:#1d2327">Báo lỗi mã (Report)</h3>

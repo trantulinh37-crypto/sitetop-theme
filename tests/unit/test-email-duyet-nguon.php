@@ -17,3 +17,10 @@ assert_true( strpos( $__dn_em, 'function sitetop_send_source_approved_email(' ) 
           && strpos( $__dn_em, "if ( ! \$u || ! is_email( \$u->user_email ) ) return false;" ) !== false, 'Ham gui email, bo qua user khong co email hop le' );
 assert_true( strpos( $__dn_em, "esc_html( \$t )" ) !== false, 'Noi dung nguon duoc escape' );
 assert_true( strpos( $__dn_st, "'email_source_approved'" ) !== false && strpos( $__dn_st, 'name="email_source_approved"' ) !== false, 'Co cong tac trong Cai dat → Email' );
+
+// Giãn cách 12 giờ mỗi loại, ghi mốc chỉ khi gửi được
+assert_true( strpos( $__dn_em, "define( 'SITETOP_EMAIL_NGUON_GIAN_CACH', 12 * HOUR_IN_SECONDS )" ) !== false, 'Gian cach 12 gio' );
+assert_true( strpos( $__dn_em, "if ( sitetop_email_nguon_con_gian_cach( \$user_id, 'duyet' ) ) return false;" ) !== false
+          && strpos( $__dn_em, "if ( sitetop_email_nguon_con_gian_cach( \$user_id, 'tuchoi' ) ) return false;" ) !== false, 'Moi loai email xet gian cach rieng' );
+assert_true( strpos( $__dn_em, "if ( \$ok ) sitetop_email_nguon_ghi_moc( \$user_id, 'duyet' );" ) !== false
+          && strpos( $__dn_em, "if ( \$ok ) sitetop_email_nguon_ghi_moc( \$user_id, 'tuchoi' );" ) !== false, 'Chi ghi moc khi gui duoc' );
