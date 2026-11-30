@@ -868,6 +868,7 @@ $includes = array(
     'withdrawal',             // Withdrawal flow
     'deposit-management',     // Deposit with bonus tiers
     'email-notifications',    // Email system
+    'email-hang-loat',          // 30/11/2026: gửi email hàng loạt cho User (hàng đợi, hạn mức/ngày)
     'telegram-notifications', // Admin Telegram bot notifications (thay email khi bật)
     'report-autopause',       // Tự tạm dừng camp khi >=5 IP báo lỗi/giờ + Telegram admin
     'low-balance-alerts',     // Low balance alerts
@@ -1294,6 +1295,11 @@ add_action( 'admin_menu', function() {
     add_menu_page( 'Rút tiền', 'Rút tiền', 'manage_sitetop', 'sitetop-withdrawals', function() {
         include SITETOP_DIR . '/includes/admin/tabs/tab-withdrawals.php';
     }, 'dashicons-bank', 5 );
+
+    // 30/11/2026: gửi email hàng loạt cho User (includes/email-hang-loat.php)
+    add_menu_page( 'Gửi email User', 'Gửi email', 'manage_options', 'sitetop-email-user', function() {
+        include SITETOP_DIR . '/includes/admin/tabs/tab-email-user.php';
+    }, 'dashicons-email-alt', 6 );
 
     // ── KHÁCH HÀNG ──
     add_menu_page( 'Khách hàng', 'Khách hàng', 'manage_sitetop_customers', 'sitetop-customers', function() {

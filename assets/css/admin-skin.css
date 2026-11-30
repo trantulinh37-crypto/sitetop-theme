@@ -54,6 +54,7 @@ body.wp-admin{background:var(--st-bg)}
 #adminmenu #toplevel_page_sitetop-links>a .wp-menu-image{background:linear-gradient(135deg,#818CF8,#4F46E5)}
 #adminmenu #toplevel_page_sitetop-sources>a .wp-menu-image{background:linear-gradient(135deg,#22D3EE,#0284C7)}
 #adminmenu #toplevel_page_sitetop-withdrawals>a .wp-menu-image{background:linear-gradient(135deg,#38BDF8,#1E40AF)}
+#adminmenu #toplevel_page_sitetop-email-user>a .wp-menu-image{background:linear-gradient(135deg,#FBBF24,#D97706)}
 #adminmenu #toplevel_page_sitetop-customers>a .wp-menu-image{background:linear-gradient(135deg,#FB923C,#E11D48)}
 #adminmenu #toplevel_page_sitetop-deposits>a .wp-menu-image{background:linear-gradient(135deg,#C084FC,#7C3AED)}
 #adminmenu #toplevel_page_sitetop-campaigns>a .wp-menu-image{background:linear-gradient(135deg,#4ADE80,#0D9488)}
