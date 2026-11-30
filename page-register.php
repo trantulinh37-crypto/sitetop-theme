@@ -84,6 +84,12 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && wp_verify_nonce( $_POST['_wpnonce'
         $error = 'Bạn đã đăng ký quá nhiều lần, vui lòng thử lại sau.';
     } elseif ( empty( $username ) || empty( $email ) || empty( $password ) ) {
         $error = 'Vui lòng điền đầy đủ thông tin';
+    } elseif ( ! is_email( $email ) || filter_var( $email, FILTER_VALIDATE_EMAIL ) === false ) {
+        /* 30/11/2026: is_email() của WordPress nhận cả địa chỉ sai chuẩn như "zxcvb.@gmail.com"
+           (dấu chấm sát @). Thư viện gửi mail (PHPMailer) kiểm bằng FILTER_VALIDATE_EMAIL và
+           loại địa chỉ đó → mail xác nhận không đi ("to is missing"), user không kích hoạt được.
+           Kiểm cùng chuẩn với bên gửi mail để báo lỗi ngay lúc đăng ký. */
+        $error = 'Email không hợp lệ, vui lòng kiểm tra lại';
     } elseif ( ! preg_match( '/^[a-zA-Z0-9]+$/', $username ) ) {
         $error = 'Tên đăng nhập chỉ được chứa chữ cái và số, không có ký tự đặc biệt';
     } elseif ( strlen( $username ) < 3 || strlen( $username ) > 30 ) {
