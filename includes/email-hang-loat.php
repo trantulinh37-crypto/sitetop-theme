@@ -57,7 +57,9 @@ function sitetop_ehl_ds_nguoi_nhan() {
         $cap, '%"subscriber"%', '%"customer"%', '%"administrator"%'
     ) );
     $ids = array(); $da = array();
+    $pool = function_exists( 'sitetop_cn_pool_user_id' ) ? (int) sitetop_cn_pool_user_id() : 0;   // tài khoản pool cầu nối — không phải người thật
     foreach ( (array) $rows as $r ) {
+        if ( $pool && (int) $r->ID === $pool ) continue;
         $e = strtolower( trim( (string) $r->user_email ) );
         if ( $e === '' || filter_var( $e, FILTER_VALIDATE_EMAIL ) === false || isset( $da[ $e ] ) ) continue;
         $da[ $e ] = 1;

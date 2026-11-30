@@ -9,6 +9,27 @@ if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'manage_sitet
 
 global $wpdb;
 
+// ── Thao tác hàng loạt (30/11/2026) ─────────────────────────────
+if ( isset( $_POST['src_bulk'] ) && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_bulk' ) ) {
+    $viec = sanitize_key( $_POST['src_bulk'] );
+    if ( $viec === 'xoa_user' ) {
+        if ( trim( (string) ( $_POST['src_xac_nhan'] ?? '' ) ) !== 'XOA' ) {
+            $kq = array( 'ok' => 0, 'bo' => 0, 'loi' => array( 'Chưa gõ đúng chữ XOA để xác nhận — không xoá tài khoản nào.' ) );
+        } else {
+            $kq = sitetop_admin_xoa_user_chua_khai( array_map( 'absint', (array) ( $_POST['src_users'] ?? array() ) ) );
+        }
+        $ten = 'tài khoản';
+    } else {
+        $chon = array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['src_chon'] ?? array() ) );
+        $kq   = sitetop_admin_nguon_hang_loat( $chon, $viec === 'approve' ? 'approve' : 'delete' );
+        $ten  = 'nguồn';
+    }
+    $lam = $viec === 'approve' ? 'DUYỆT' : 'XOÁ';
+    echo '<div class="notice ' . ( $kq['ok'] ? 'notice-success' : 'notice-warning' ) . '"><p>Đã ' . $lam . ' ' . (int) $kq['ok'] . ' ' . $ten
+        . ( $kq['bo'] ? ' · bỏ qua ' . (int) $kq['bo'] : '' ) . '.'
+        . ( $kq['loi'] ? '<br>' . implode( '<br>', array_map( 'esc_html', $kq['loi'] ) ) : '' ) . '</p></div>';
+}
+
 // ── Xử lý duyệt / từ chối ───────────────────────────────────────
 if ( isset( $_POST['src_action'] ) && $_POST['src_action'] === 'delete' && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_action' ) ) {
     // Xoá nguồn đang chờ / đã bị từ chối (30/11/2026)
@@ -74,8 +95,10 @@ $counts['none'] = (int) $wpdb->get_var( $wpdb->prepare(
 
 // ── Lấy danh sách user ──────────────────────────────────────────
 $page_num = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
-$per_page = 20;
+$per_page = (int) ( $_GET['pp'] ?? 20 );                                   // 30/11: xem nhiều dòng để xử lý hàng loạt
+if ( ! in_array( $per_page, array( 20, 50, 100 ), true ) ) $per_page = 20;
 $offset   = ( $page_num - 1 ) * $per_page;
+if ( $per_page !== 20 ) $keep .= '&pp=' . $per_page;
 
 if ( $filter === 'none' ) {
     $rows = $wpdb->get_results( $wpdb->prepare(
@@ -155,6 +178,19 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
 .src-ok{background:#00A96E}.src-no{background:#E0364B}
 .src-del{padding:5px 11px;border:1px solid #CBD2E1;border-radius:1px;font-size:11.5px;font-weight:700;cursor:pointer;color:#5A6684;background:#fff;white-space:nowrap}
 .src-del:hover{border-color:#E0364B;color:#E0364B}
+.src-bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 12px;background:#fff;border:1px solid #DFE5F3;position:sticky;top:32px;z-index:5}
+.src-bulkbar .src-chkall{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;cursor:pointer}
+.src-dem{font-size:12.5px;color:#5A6684;min-width:80px}
+.src-bulkbar .src-ok,.src-bulkbar .src-del{padding:7px 13px;font-size:12.5px}
+.src-del-user{border-color:#E0364B!important;color:#B91C1C!important}
+.src-pp{margin-left:auto;font-size:12px;color:#5A6684;display:flex;gap:6px;align-items:center}
+.src-pp a{padding:3px 8px;border:1px solid #DFE5F3;text-decoration:none;color:#4E80B4}
+.src-pp a.on{background:#4E80B4;color:#fff;border-color:#4E80B4}
+.src-row .src-chk{margin:3px 2px 0 0;flex:none;width:16px;height:16px}
+/* Cửa sổ vừa (800–1200px): dòng nguồn chứa ô tích + chữ + nhãn + 3 nút — cho nút xuống dòng thay vì bóp chữ còn vài ký tự. */
+.src-row{flex-wrap:wrap}
+.src-row-txt{flex:1 1 240px}
+.src-chk-u{display:flex;align-items:center;gap:5px;font-size:12px;color:#5A6684;margin-bottom:6px;cursor:pointer}
 .src-all{padding:7px 13px;border:none;border-radius:1px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;background:#4E80B4;white-space:nowrap}
 .src-gate{padding:10px 14px;border-radius:1px;font-size:13px;margin:10px 0}
 .src-gate.on{background:#ECFAF3;border:1px solid #B7EBD4;color:#046C4A}
@@ -194,6 +230,12 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
     .src-search input[type=search]{min-width:0;max-width:none;flex:1 1 100%}
     .src-filters{gap:6px}
     .src-filters a{padding:7px 11px;font-size:12.5px}
+    /* Hàng loạt (30/11/2026): ô tích nằm cạnh chữ thay vì một dòng riêng; nút thanh trên gọn lại */
+    .src-row .src-chk{position:absolute;margin:2px 0 0}
+    .src-row:has(.src-chk) .src-row-txt{padding-left:26px}
+    .src-row{position:relative}
+    .src-bulkbar .src-ok,.src-bulkbar .src-del{flex:0 1 auto;min-height:38px;max-width:none;padding:8px 14px}
+    .src-pp{margin-left:0;flex:1 1 100%}
 }
 </style>
 <div class="wrap">
@@ -240,6 +282,30 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
 <?php endforeach; ?>
 </div>
 
+<?php
+$co_hang_loat = in_array( $filter, array( 'pending', 'rejected', 'none' ), true ) && ! empty( $rows );
+if ( $co_hang_loat ) : ?>
+<form id="srcBulk" method="post" class="src-bulkbar" onsubmit="return srcBulkConfirm(this)">
+    <?php wp_nonce_field( 'sitetop_src_bulk' ); ?>
+    <input type="hidden" name="src_xac_nhan" value="">
+    <label class="src-chkall"><input type="checkbox" id="srcChkAll" onclick="srcChonHet(this.checked)"> Chọn tất cả trên trang</label>
+    <span class="src-dem" id="srcDem">Đã chọn 0</span>
+    <?php if ( $filter === 'pending' ) : ?>
+        <button class="src-ok" name="src_bulk" value="approve">Duyệt đã chọn</button>
+        <button class="src-del" name="src_bulk" value="delete">Xoá đã chọn</button>
+    <?php elseif ( $filter === 'rejected' ) : ?>
+        <button class="src-del" name="src_bulk" value="delete">Xoá đã chọn</button>
+    <?php else : ?>
+        <button class="src-del src-del-user" name="src_bulk" value="xoa_user">Xoá tài khoản đã chọn</button>
+    <?php endif; ?>
+    <span class="src-pp">Mỗi trang:
+        <?php foreach ( array( 20, 50, 100 ) as $pp ) : ?>
+            <a class="<?php echo $per_page === $pp ? 'on' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=sitetop-sources&src=' . $filter . ( $search !== '' ? '&s=' . rawurlencode( $search ) : '' ) . ( $pp !== 20 ? '&pp=' . $pp : '' ) ) ); ?>"><?php echo $pp; ?></a>
+        <?php endforeach; ?>
+    </span>
+</form>
+<?php endif; ?>
+
 <table class="src-tbl">
 <thead><tr>
     <th style="width:190px">User</th>
@@ -257,6 +323,9 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
 ?>
 <tr>
     <td class="src-user">
+        <?php if ( $filter === 'none' ) : ?>
+            <label class="src-chk-u"><input type="checkbox" class="src-chk" form="srcBulk" name="src_users[]" value="<?php echo (int) $r->ID; ?>"> Chọn</label>
+        <?php endif; ?>
         <b><?php echo esc_html( $r->display_name ?: $r->user_login ); ?></b>
         <small><?php echo esc_html( $r->user_email ); ?></small>
         <small>#<?php echo (int) $r->ID; ?></small>
@@ -273,6 +342,9 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
             $ist = $it['status'] ?? 'pending';
         ?>
             <div class="src-row st-<?php echo esc_attr( $ist ); ?>">
+                <?php if ( ! empty( $it['id'] ) && ( ( $filter === 'pending' && $ist === 'pending' ) || ( $filter === 'rejected' && $ist === 'rejected' ) ) ) : ?>
+                    <input type="checkbox" class="src-chk" form="srcBulk" name="src_chon[]" value="<?php echo (int) $r->ID . ':' . esc_attr( $it['id'] ); ?>" title="Chọn nguồn này">
+                <?php endif; ?>
                 <span class="src-row-txt">
                     <?php echo wp_kses( make_clickable( esc_html( $it['text'] ) ), array( 'a' => array( 'href' => array(), 'rel' => array(), 'target' => array() ) ) ); ?>
                     <?php if ( $ist === 'rejected' && ! empty( $it['note'] ) ) : ?>
@@ -338,6 +410,29 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
 </div>
 
 <script>
+function srcDemChon(){
+    var n = document.querySelectorAll('.src-chk:checked').length, d = document.getElementById('srcDem');
+    if(d) d.textContent = 'Đã chọn ' + n;
+    var all = document.querySelectorAll('.src-chk').length, ca = document.getElementById('srcChkAll');
+    if(ca) ca.checked = all > 0 && n === all;
+    return n;
+}
+function srcChonHet(on){ document.querySelectorAll('.src-chk').forEach(function(c){ c.checked = on; }); srcDemChon(); }
+document.addEventListener('change', function(e){ if(e.target && e.target.classList && e.target.classList.contains('src-chk')) srcDemChon(); });
+function srcBulkConfirm(form){
+    var btn = document.activeElement, act = btn && btn.name === 'src_bulk' ? btn.value : '';
+    var n = srcDemChon();
+    if(!n){ alert('Chưa chọn mục nào.'); return false; }
+    if(act === 'approve') return confirm('Duyệt ' + n + ' nguồn đã chọn?');
+    if(act === 'delete')  return confirm('Xoá hẳn ' + n + ' nguồn đã chọn? Không khôi phục được.');
+    if(act === 'xoa_user'){
+        var g = prompt('XOÁ HẲN ' + n + ' TÀI KHOẢN đã chọn (không khôi phục được).\nUser còn số dư hoặc còn lệnh rút sẽ được tự bỏ qua.\n\nGõ XOA để xác nhận:');
+        if(g === null) return false;
+        form.querySelector('input[name=src_xac_nhan]').value = g.trim();
+        return true;
+    }
+    return false;
+}
 function srcConfirm(form){
     var btn = document.activeElement;
     var act = btn && btn.name === 'src_action' ? btn.value : 'approve';

@@ -469,6 +469,75 @@ function sitetop_admin_delete_rejected_source( $user_id, $item_id ) {
     return sitetop_delete_source_item( $user_id, $item_id, true );
 }
 
+/* ============================================================
+   THAO TÁC HÀNG LOẠT Ở TAB DUYỆT NGUỒN (30/11/2026)
+   Tích theo TỪNG NGUỒN (chủ site chọn). Chờ duyệt: Duyệt / Xoá; Từ chối: Xoá.
+   Tab "Chưa khai báo": xoá TÀI KHOẢN (chủ site chọn) — xem sitetop_admin_xoa_user_chua_khai().
+   ============================================================ */
+
+/**
+ * @param string[] $chon  mỗi phần tử "user_id:item_id"
+ * @param string   $viec  'approve' | 'delete'
+ * @return array { ok:int, bo:int, loi:string[] }
+ */
+function sitetop_admin_nguon_hang_loat( $chon, $viec ) {
+    $kq = array( 'ok' => 0, 'bo' => 0, 'loi' => array() );
+    if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'manage_sitetop_users' ) ) {
+        $kq['loi'][] = 'Không có quyền'; return $kq;
+    }
+    if ( ! in_array( $viec, array( 'approve', 'delete' ), true ) ) { $kq['loi'][] = 'Hành động không hợp lệ'; return $kq; }
+    $da = array();
+    foreach ( array_slice( (array) $chon, 0, 500 ) as $c ) {
+        if ( ! preg_match( '/^(\d+):([A-Za-z0-9_\-]{1,64})$/', (string) $c, $m ) ) { $kq['bo']++; continue; }
+        if ( isset( $da[ $c ] ) ) continue;
+        $da[ $c ] = 1;
+        $r = $viec === 'approve'
+            ? sitetop_review_source( (int) $m[1], 'approve', '', $m[2] )
+            : sitetop_admin_delete_rejected_source( (int) $m[1], $m[2] );
+        if ( is_wp_error( $r ) ) { $kq['bo']++; if ( count( $kq['loi'] ) < 5 ) $kq['loi'][] = '#' . $m[1] . ': ' . $r->get_error_message(); }
+        else $kq['ok']++;
+    }
+    return $kq;
+}
+
+/**
+ * Xoá TÀI KHOẢN user ở tab "Chưa khai báo". Chốt an toàn — bỏ qua (không xoá) khi:
+ *  - không phải nhà xuất bản (không có vai trò subscriber) hoặc kiêm customer / admin;
+ *  - ĐÃ khai nguồn — xét CẢ danh sách nguồn thật (user nguồn kiểu cũ chưa có dấu sitetop_src_status
+ *    vẫn hiện ở tab "Chưa khai báo" dù có nguồn — thấy tận mắt 30/11 trên local);
+ *  - là tài khoản pool của cầu nối .net ⇄ .one (sitetop_cn_pool_user, production #1322) — xoá là hỏng cầu nối;
+ *  - còn số dư > 0, hoặc còn lệnh rút đang chờ / đã duyệt.
+ * Xoá qua sitetop_admin_do_delete_user() — GIỮ sổ tiền (transactions, withdrawals, user_balance).
+ * @param int[] $uids
+ * @return array { ok:int, bo:int, loi:string[] }
+ */
+function sitetop_admin_xoa_user_chua_khai( $uids ) {
+    $kq = array( 'ok' => 0, 'bo' => 0, 'loi' => array() );
+    if ( ! current_user_can( 'manage_options' ) ) { $kq['loi'][] = 'Chỉ quản trị viên được xoá tài khoản'; return $kq; }
+    if ( ! function_exists( 'sitetop_admin_do_delete_user' ) ) { $kq['loi'][] = 'Thiếu hàm xoá user'; return $kq; }
+    if ( ! function_exists( 'wp_delete_user' ) ) require_once ABSPATH . 'wp-admin/includes/user.php';
+    foreach ( array_slice( array_unique( array_map( 'absint', (array) $uids ) ), 0, 200 ) as $uid ) {
+        $u = $uid ? get_userdata( $uid ) : false;
+        $ly_do = '';
+        if ( ! $u ) $ly_do = 'không tồn tại';
+        elseif ( user_can( $uid, 'manage_options' ) ) $ly_do = 'là quản trị viên';
+        elseif ( ! in_array( 'subscriber', (array) $u->roles, true ) || in_array( 'customer', (array) $u->roles, true ) ) $ly_do = 'không phải user nhà xuất bản';
+        elseif ( function_exists( 'sitetop_cn_pool_user_id' ) && $uid === (int) sitetop_cn_pool_user_id() ) $ly_do = 'là tài khoản pool cầu nối .net ⇄ .one';
+        elseif ( get_user_meta( $uid, SITETOP_SRC_STATUS, true ) !== '' || sitetop_get_source_items( $uid ) ) $ly_do = 'đã khai nguồn';
+        elseif ( function_exists( 'sitetop_admin_so_du' ) && sitetop_admin_so_du( $uid ) > 0 ) $ly_do = 'còn số dư';
+        elseif ( function_exists( 'sitetop_admin_co_lenh_cho' ) && sitetop_admin_co_lenh_cho( $uid ) > 0 ) $ly_do = 'còn lệnh rút đang chờ';
+        if ( $ly_do !== '' ) {
+            $kq['bo']++;
+            if ( count( $kq['loi'] ) < 8 ) $kq['loi'][] = ( $u ? $u->user_login : '#' . $uid ) . ' — ' . $ly_do;
+            continue;
+        }
+        $r = sitetop_admin_do_delete_user( $uid );
+        if ( is_wp_error( $r ) ) { $kq['bo']++; if ( count( $kq['loi'] ) < 8 ) $kq['loi'][] = $u->user_login . ' — ' . $r->get_error_message(); }
+        else $kq['ok']++;
+    }
+    return $kq;
+}
+
 add_action( 'wp_ajax_sitetop_admin_review_source', 'sitetop_ajax_admin_review_source' );
 function sitetop_ajax_admin_review_source() {
     check_ajax_referer( 'sitetop_admin_nonce', 'nonce' );
