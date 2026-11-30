@@ -11,10 +11,10 @@ global $wpdb;
 
 // ── Xử lý duyệt / từ chối ───────────────────────────────────────
 if ( isset( $_POST['src_action'] ) && $_POST['src_action'] === 'delete' && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_action' ) ) {
-    // Xoá nguồn đã bị từ chối (30/11/2026)
+    // Xoá nguồn đang chờ / đã bị từ chối (30/11/2026)
     $r = sitetop_admin_delete_rejected_source( (int) ( $_POST['target_user_id'] ?? 0 ), sanitize_text_field( $_POST['src_item_id'] ?? '' ) );
     if ( is_wp_error( $r ) ) echo '<div class="notice notice-error"><p>' . esc_html( $r->get_error_message() ) . '</p></div>';
-    else echo '<div class="notice notice-success"><p>Đã XOÁ 1 nguồn bị từ chối của user #' . (int) $_POST['target_user_id'] . '.</p></div>';
+    else echo '<div class="notice notice-success"><p>Đã XOÁ 1 nguồn của user #' . (int) $_POST['target_user_id'] . '.</p></div>';
 } elseif ( isset( $_POST['src_action'] ) && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_action' ) ) {
     $r = sitetop_review_source(
         (int) ( $_POST['target_user_id'] ?? 0 ),
@@ -295,8 +295,9 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
                     <?php endif; ?>
                     <?php if ( $ist !== 'rejected' ) : ?>
                         <button class="src-no" name="src_action" value="reject">Từ chối</button>
-                    <?php else : ?>
-                        <button class="src-del" name="src_action" value="delete" title="Xoá hẳn nguồn bị từ chối này">Xoá</button>
+                    <?php endif; ?>
+                    <?php if ( $ist === 'rejected' || $ist === 'pending' ) : ?>
+                        <button class="src-del" name="src_action" value="delete" title="Xoá hẳn nguồn này">Xoá</button>
                     <?php endif; ?>
                 </form>
             </div>
@@ -341,7 +342,7 @@ function srcConfirm(form){
     var btn = document.activeElement;
     var act = btn && btn.name === 'src_action' ? btn.value : 'approve';
     if(act === 'delete'){
-        return confirm('Xoá hẳn nguồn bị từ chối này? Không khôi phục được.');
+        return confirm('Xoá hẳn nguồn này? Không khôi phục được.');
     }
     if(act === 'reject'){
         var note = prompt('Lý do từ chối nguồn này? (user sẽ nhìn thấy)');

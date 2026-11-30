@@ -448,8 +448,8 @@ function sitetop_review_source( $user_id, $decision, $note = '', $item_id = '' )
 }
 
 /**
- * Admin xoá một nguồn ĐÃ BỊ TỪ CHỐI của user (chủ site 30/11/2026). Chỉ nguồn bị từ chối —
- * nguồn đang chờ hay đã duyệt thì xử lý bằng Duyệt/Từ chối, không xoá thẳng. Không gửi email.
+ * Admin xoá một nguồn ĐÃ BỊ TỪ CHỐI hoặc ĐANG CHỜ DUYỆT của user (chủ site 30/11/2026).
+ * Nguồn ĐÃ DUYỆT không xoá thẳng ở đây (xoá nhầm là user mất quyền rút gọn link). Không gửi email.
  */
 function sitetop_admin_delete_rejected_source( $user_id, $item_id ) {
     if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'manage_sitetop_users' ) ) {
@@ -463,7 +463,9 @@ function sitetop_admin_delete_rejected_source( $user_id, $item_id ) {
         if ( ( $it['id'] ?? '' ) === $item_id ) { $found = $it; break; }
     }
     if ( ! $found ) return new WP_Error( 'not_found', 'Không tìm thấy nguồn này.' );
-    if ( ( $found['status'] ?? '' ) !== 'rejected' ) return new WP_Error( 'not_rejected', 'Chỉ xoá được nguồn đã bị từ chối.' );
+    if ( ! in_array( $found['status'] ?? 'pending', array( 'rejected', 'pending' ), true ) ) {
+        return new WP_Error( 'not_deletable', 'Chỉ xoá được nguồn đang chờ duyệt hoặc đã bị từ chối.' );
+    }
     return sitetop_delete_source_item( $user_id, $item_id, true );
 }
 
