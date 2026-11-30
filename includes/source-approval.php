@@ -463,15 +463,22 @@ function sitetop_ajax_admin_review_source() {
    litespeed_finish_request (xem cau-noi-net-one.php). Tắt được ở Cài đặt → Email → "Nguồn được duyệt". */
 add_action( 'sitetop_source_reviewed', 'sitetop_hen_email_duyet_nguon', 10, 5 );
 function sitetop_hen_email_duyet_nguon( $user_id, $decision, $note = '', $touched = 0, $texts = array() ) {
-    if ( $decision !== 'approve' ) return;
-    if ( ! function_exists( 'sitetop_send_source_approved_email' ) ) return;
-    if ( ! sitetop_get_option( 'email_source_approved', 1 ) ) return;
+    /* Từ chối cũng báo, kèm lý do (chủ site 30/11/2026) — công tắc riêng "Nguồn bị từ chối". */
+    if ( $decision === 'approve' ) {
+        if ( ! function_exists( 'sitetop_send_source_approved_email' ) || ! sitetop_get_option( 'email_source_approved', 1 ) ) return;
+    } elseif ( $decision === 'reject' ) {
+        if ( ! function_exists( 'sitetop_send_source_rejected_email' ) || ! sitetop_get_option( 'email_source_rejected', 1 ) ) return;
+    } else {
+        return;
+    }
     $user_id = (int) $user_id;
+    $note    = (string) $note;
     $texts   = array_values( array_filter( array_map( 'strval', (array) $texts ), 'strlen' ) );
-    add_action( 'shutdown', function () use ( $user_id, $texts ) {
+    add_action( 'shutdown', function () use ( $user_id, $decision, $note, $texts ) {
         if ( function_exists( 'litespeed_finish_request' ) ) @litespeed_finish_request();
         elseif ( function_exists( 'fastcgi_finish_request' ) ) @fastcgi_finish_request();
-        sitetop_send_source_approved_email( $user_id, $texts );
+        if ( $decision === 'approve' ) sitetop_send_source_approved_email( $user_id, $texts );
+        else                           sitetop_send_source_rejected_email( $user_id, $texts, $note );
     } );
 }
 

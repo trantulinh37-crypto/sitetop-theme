@@ -44,7 +44,7 @@ if(isset($_POST['sitetop_save_settings']) && wp_verify_nonce($_POST['_wpnonce'],
         // Email notifications
         'email_withdrawal_pending','email_withdrawal_approved','email_withdrawal_rejected','email_withdrawal_completed',
         'email_deposit_pending','email_deposit_approved','email_deposit_rejected',
-        'email_report_error','email_campaign_new','email_source_approved',
+        'email_report_error','email_campaign_new','email_source_approved','email_source_rejected',
         // Telegram admin notifications (token + chat id)
         'report_telegram_bot_token','report_telegram_chat_id',
         // Integrations
@@ -615,6 +615,7 @@ function ddosPermUnblock(btn,ip){
     <h3 style="margin:20px 0 10px;font-size:13px;font-weight:700;color:#1d2327">Duyệt nguồn file gốc</h3>
     <div class="ln-grid">
         <div class="ln-field"><label>Nguồn được duyệt</label><select name="email_source_approved"><option value="1" <?php selected(_lno('email_source_approved',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_approved',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User khi admin duyệt nguồn</div></div>
+        <div class="ln-field"><label>Nguồn bị từ chối</label><select name="email_source_rejected"><option value="1" <?php selected(_lno('email_source_rejected',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_rejected',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User kèm lý do khi bị từ chối</div></div>
     </div>
 
     <h3 style="margin:20px 0 10px;font-size:13px;font-weight:700;color:#1d2327">Báo lỗi mã (Report)</h3>

@@ -415,6 +415,40 @@ function sitetop_send_source_approved_email( $user_id, $texts = array() ) {
     return (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
 }
 
+/**
+ * Email cho User khi admin TỪ CHỐI nguồn file gốc, kèm lý do admin ghi (30/11/2026).
+ */
+function sitetop_send_source_rejected_email( $user_id, $texts = array(), $ly_do = '' ) {
+    if ( ! sitetop_get_option( 'email_source_rejected', 1 ) ) return false;
+    $u = get_user_by( 'id', (int) $user_id );
+    if ( ! $u || ! is_email( $u->user_email ) ) return false;
+
+    $texts = array_slice( array_values( (array) $texts ), 0, 20 );
+    $ly_do = trim( (string) $ly_do );
+    $ten   = $u->display_name ?: $u->user_login;
+    $title = 'Nguồn của bạn chưa được duyệt';
+
+    $content  = '<p style="color:#475569;line-height:1.6">Xin chào <strong>' . esc_html( $ten ) . '</strong>,</p>';
+    $content .= '<p style="color:#475569;line-height:1.6">Rất tiếc, nguồn file gốc bạn khai báo chưa được duyệt.</p>';
+    if ( $texts ) {
+        $content .= '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px 14px;margin:16px 0">';
+        $content .= '<div style="font-size:12px;font-weight:700;color:#dc2626;margin-bottom:6px">NGUỒN BỊ TỪ CHỐI</div>';
+        foreach ( $texts as $t ) {
+            if ( mb_strlen( $t ) > 200 ) $t = mb_substr( $t, 0, 200 ) . '…';
+            $content .= '<div style="font-size:13px;color:#0f172a;word-break:break-all;padding:3px 0">• ' . esc_html( $t ) . '</div>';
+        }
+        $content .= '</div>';
+    }
+    $content .= '<p style="color:#475569;line-height:1.6;margin:16px 0 4px"><strong>Lý do:</strong></p>';
+    $content .= '<p style="color:#dc2626;line-height:1.6;margin:0 0 16px;white-space:pre-line">'
+              . ( $ly_do !== '' ? esc_html( $ly_do ) : 'Admin không ghi lý do. Vui lòng liên hệ hỗ trợ để biết thêm.' ) . '</p>';
+    $content .= '<p style="color:#475569;line-height:1.6">Bạn có thể sửa lại hoặc khai báo nguồn khác trong bảng điều khiển để được duyệt lại.</p>';
+    $content .= '<div style="text-align:center;margin:24px 0 8px"><a href="' . esc_url( home_url( '/user' ) ) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 30px;border-radius:10px;font-weight:700;font-size:14px">Vào bảng điều khiển</a></div>';
+
+    $subject = '[' . get_bloginfo( 'name' ) . '] ' . $title;
+    return (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+}
+
 /* ============================================================
    REPORT ERROR EMAIL
    ============================================================ */
