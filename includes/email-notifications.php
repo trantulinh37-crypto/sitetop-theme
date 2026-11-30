@@ -382,6 +382,40 @@ function sitetop_send_withdrawal_status_email( $withdrawal_id, $new_status ) {
 }
 
 /* ============================================================
+   NGUỒN FILE GỐC ĐƯỢC DUYỆT (30/11/2026)
+   ============================================================ */
+
+/**
+ * Email cho User khi admin duyệt nguồn file gốc. $texts = các nguồn vừa duyệt.
+ * Trả true/false theo wp_mail (để test và nhật ký).
+ */
+function sitetop_send_source_approved_email( $user_id, $texts = array() ) {
+    if ( ! sitetop_get_option( 'email_source_approved', 1 ) ) return false;
+    $u = get_user_by( 'id', (int) $user_id );
+    if ( ! $u || ! is_email( $u->user_email ) ) return false;
+
+    $texts = array_slice( array_values( (array) $texts ), 0, 20 );
+    $ten   = $u->display_name ?: $u->user_login;
+    $title = 'Nguồn của bạn đã được duyệt';
+
+    $content  = '<p style="color:#475569;line-height:1.6">Xin chào <strong>' . esc_html( $ten ) . '</strong>,</p>';
+    $content .= '<p style="color:#475569;line-height:1.6">Admin đã duyệt nguồn file gốc bạn khai báo. Bạn có thể rút gọn link và bắt đầu kiếm tiền ngay.</p>';
+    if ( $texts ) {
+        $content .= '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px;margin:16px 0">';
+        $content .= '<div style="font-size:12px;font-weight:700;color:#059669;margin-bottom:6px">NGUỒN ĐÃ DUYỆT</div>';
+        foreach ( $texts as $t ) {
+            if ( mb_strlen( $t ) > 200 ) $t = mb_substr( $t, 0, 200 ) . '…';
+            $content .= '<div style="font-size:13px;color:#0f172a;word-break:break-all;padding:3px 0">• ' . esc_html( $t ) . '</div>';
+        }
+        $content .= '</div>';
+    }
+    $content .= '<div style="text-align:center;margin:24px 0 8px"><a href="' . esc_url( home_url( '/user' ) ) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 30px;border-radius:10px;font-weight:700;font-size:14px">Vào bảng điều khiển</a></div>';
+
+    $subject = '[' . get_bloginfo( 'name' ) . '] ' . $title;
+    return (bool) wp_mail( $u->user_email, $subject, sitetop_email_wrap( $title, $content ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+}
+
+/* ============================================================
    REPORT ERROR EMAIL
    ============================================================ */
 

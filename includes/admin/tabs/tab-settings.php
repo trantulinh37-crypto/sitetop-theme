@@ -44,7 +44,7 @@ if(isset($_POST['sitetop_save_settings']) && wp_verify_nonce($_POST['_wpnonce'],
         // Email notifications
         'email_withdrawal_pending','email_withdrawal_approved','email_withdrawal_rejected','email_withdrawal_completed',
         'email_deposit_pending','email_deposit_approved','email_deposit_rejected',
-        'email_report_error','email_campaign_new',
+        'email_report_error','email_campaign_new','email_source_approved',
         // Telegram admin notifications (token + chat id)
         'report_telegram_bot_token','report_telegram_chat_id',
         // Integrations
@@ -610,6 +610,11 @@ function ddosPermUnblock(btn,ip){
         <div class="ln-field"><label>Yêu cầu nạp tiền mới</label><select name="email_deposit_pending"><option value="1" <?php selected(_lno('email_deposit_pending',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_deposit_pending',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho Admin khi KH nạp tiền</div></div>
         <div class="ln-field"><label>Nạp tiền được duyệt</label><select name="email_deposit_approved"><option value="1" <?php selected(_lno('email_deposit_approved',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_deposit_approved',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho KH khi được duyệt</div></div>
         <div class="ln-field"><label>Nạp tiền bị từ chối</label><select name="email_deposit_rejected"><option value="1" <?php selected(_lno('email_deposit_rejected',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_deposit_rejected',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho KH khi bị từ chối</div></div>
+    </div>
+
+    <h3 style="margin:20px 0 10px;font-size:13px;font-weight:700;color:#1d2327">Duyệt nguồn file gốc</h3>
+    <div class="ln-grid">
+        <div class="ln-field"><label>Nguồn được duyệt</label><select name="email_source_approved"><option value="1" <?php selected(_lno('email_source_approved',1),1); ?>>Bật</option><option value="0" <?php selected(_lno('email_source_approved',1),0); ?>>Tắt</option></select><div class="unit">Gửi cho User khi admin duyệt nguồn</div></div>
     </div>
 
     <h3 style="margin:20px 0 10px;font-size:13px;font-weight:700;color:#1d2327">Báo lỗi mã (Report)</h3>

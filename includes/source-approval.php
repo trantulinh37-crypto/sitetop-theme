@@ -423,6 +423,7 @@ function sitetop_review_source( $user_id, $decision, $note = '', $item_id = '' )
     $note    = trim( wp_strip_all_tags( (string) $note ) );
     $new_st  = $decision === 'approve' ? 'approved' : 'rejected';
     $touched = 0;
+    $texts   = array();   // nội dung các nguồn vừa xử lý — cho email báo user (30/11/2026)
 
     foreach ( $items as &$it ) {
         $match = $item_id ? ( ( $it['id'] ?? '' ) === $item_id ) : ( ( $it['status'] ?? '' ) === 'pending' );
@@ -432,13 +433,14 @@ function sitetop_review_source( $user_id, $decision, $note = '', $item_id = '' )
         $it['reviewed_at'] = sitetop_current_time();
         $it['reviewed_by'] = get_current_user_id();
         $touched++;
+        $texts[] = (string) ( $it['text'] ?? '' );
     }
     unset( $it );
 
     if ( ! $touched ) return new WP_Error( 'nothing', 'Không có nguồn nào phù hợp để xử lý.' );
 
     sitetop_save_source_items( $user_id, $items );
-    do_action( 'sitetop_source_reviewed', $user_id, $decision, $note, $touched );
+    do_action( 'sitetop_source_reviewed', $user_id, $decision, $note, $touched, $texts );
     return $touched;
 }
 
@@ -453,6 +455,24 @@ function sitetop_ajax_admin_review_source() {
     );
     if ( is_wp_error( $r ) ) wp_send_json_error( $r->get_error_message() );
     wp_send_json_success( array( 'message' => 'Đã cập nhật ' . $r . ' nguồn.' ) );
+}
+
+/* 30/11/2026 (chủ site: "mỗi khi duyệt nguồn cho user sẽ được thông báo về email").
+   Gửi SAU khi trả phản hồi cho admin: gửi qua Brevo có lúc chờ tới 30 giây (nhật ký WP Mail SMTP
+   07/09), không được bắt nút Duyệt đứng chờ. LiteSpeed không có fastcgi_finish_request mà là
+   litespeed_finish_request (xem cau-noi-net-one.php). Tắt được ở Cài đặt → Email → "Nguồn được duyệt". */
+add_action( 'sitetop_source_reviewed', 'sitetop_hen_email_duyet_nguon', 10, 5 );
+function sitetop_hen_email_duyet_nguon( $user_id, $decision, $note = '', $touched = 0, $texts = array() ) {
+    if ( $decision !== 'approve' ) return;
+    if ( ! function_exists( 'sitetop_send_source_approved_email' ) ) return;
+    if ( ! sitetop_get_option( 'email_source_approved', 1 ) ) return;
+    $user_id = (int) $user_id;
+    $texts   = array_values( array_filter( array_map( 'strval', (array) $texts ), 'strlen' ) );
+    add_action( 'shutdown', function () use ( $user_id, $texts ) {
+        if ( function_exists( 'litespeed_finish_request' ) ) @litespeed_finish_request();
+        elseif ( function_exists( 'fastcgi_finish_request' ) ) @fastcgi_finish_request();
+        sitetop_send_source_approved_email( $user_id, $texts );
+    } );
 }
 
 /** Đếm user còn nguồn chờ duyệt — cho badge trên menu admin. */
