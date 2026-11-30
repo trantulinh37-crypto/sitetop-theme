@@ -245,7 +245,7 @@ function sitetop_add_source_item( $user_id, $text ) {
     return true;
 }
 
-function sitetop_delete_source_item( $user_id, $item_id ) {
+function sitetop_delete_source_item( $user_id, $item_id, $boi_admin = false ) {
     $user_id = (int) $user_id;
     if ( ! $user_id ) return new WP_Error( 'no_user', 'Chưa đăng nhập' );
 
@@ -260,7 +260,10 @@ function sitetop_delete_source_item( $user_id, $item_id ) {
 
     sitetop_save_source_items( $user_id, $kept );
 
-    do_action( 'sitetop_source_deleted', $user_id, $gone );
+    /* Admin xoá (30/11/2026) KHÔNG phát 'sitetop_source_deleted' — móc đó báo Telegram
+       "User vừa xoá một nguồn", sai người làm. */
+    if ( $boi_admin ) do_action( 'sitetop_source_deleted_by_admin', $user_id, $gone );
+    else              do_action( 'sitetop_source_deleted', $user_id, $gone );
     return array(
         'status'       => sitetop_get_source_status( $user_id ),
         'can_shorten'  => sitetop_source_is_approved( $user_id ),
@@ -442,6 +445,26 @@ function sitetop_review_source( $user_id, $decision, $note = '', $item_id = '' )
     sitetop_save_source_items( $user_id, $items );
     do_action( 'sitetop_source_reviewed', $user_id, $decision, $note, $touched, $texts );
     return $touched;
+}
+
+/**
+ * Admin xoá một nguồn ĐÃ BỊ TỪ CHỐI của user (chủ site 30/11/2026). Chỉ nguồn bị từ chối —
+ * nguồn đang chờ hay đã duyệt thì xử lý bằng Duyệt/Từ chối, không xoá thẳng. Không gửi email.
+ */
+function sitetop_admin_delete_rejected_source( $user_id, $item_id ) {
+    if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'manage_sitetop_users' ) ) {
+        return new WP_Error( 'forbidden', 'Không có quyền' );
+    }
+    $user_id = (int) $user_id;
+    $item_id = (string) $item_id;
+    if ( ! $user_id || $item_id === '' ) return new WP_Error( 'bad', 'Thiếu thông tin' );
+    $found = null;
+    foreach ( sitetop_get_source_items( $user_id ) as $it ) {
+        if ( ( $it['id'] ?? '' ) === $item_id ) { $found = $it; break; }
+    }
+    if ( ! $found ) return new WP_Error( 'not_found', 'Không tìm thấy nguồn này.' );
+    if ( ( $found['status'] ?? '' ) !== 'rejected' ) return new WP_Error( 'not_rejected', 'Chỉ xoá được nguồn đã bị từ chối.' );
+    return sitetop_delete_source_item( $user_id, $item_id, true );
 }
 
 add_action( 'wp_ajax_sitetop_admin_review_source', 'sitetop_ajax_admin_review_source' );

@@ -10,7 +10,12 @@ if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'manage_sitet
 global $wpdb;
 
 // ── Xử lý duyệt / từ chối ───────────────────────────────────────
-if ( isset( $_POST['src_action'] ) && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_action' ) ) {
+if ( isset( $_POST['src_action'] ) && $_POST['src_action'] === 'delete' && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_action' ) ) {
+    // Xoá nguồn đã bị từ chối (30/11/2026)
+    $r = sitetop_admin_delete_rejected_source( (int) ( $_POST['target_user_id'] ?? 0 ), sanitize_text_field( $_POST['src_item_id'] ?? '' ) );
+    if ( is_wp_error( $r ) ) echo '<div class="notice notice-error"><p>' . esc_html( $r->get_error_message() ) . '</p></div>';
+    else echo '<div class="notice notice-success"><p>Đã XOÁ 1 nguồn bị từ chối của user #' . (int) $_POST['target_user_id'] . '.</p></div>';
+} elseif ( isset( $_POST['src_action'] ) && wp_verify_nonce( $_POST['_wpnonce'] ?? '', 'sitetop_src_action' ) ) {
     $r = sitetop_review_source(
         (int) ( $_POST['target_user_id'] ?? 0 ),
         sanitize_text_field( $_POST['src_action'] ),
@@ -148,6 +153,8 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
 .src-btns{display:flex;gap:5px;flex:none}
 .src-ok,.src-no{padding:5px 11px;border:none;border-radius:1px;font-size:11.5px;font-weight:700;cursor:pointer;color:#fff;white-space:nowrap}
 .src-ok{background:#00A96E}.src-no{background:#E0364B}
+.src-del{padding:5px 11px;border:1px solid #CBD2E1;border-radius:1px;font-size:11.5px;font-weight:700;cursor:pointer;color:#5A6684;background:#fff;white-space:nowrap}
+.src-del:hover{border-color:#E0364B;color:#E0364B}
 .src-all{padding:7px 13px;border:none;border-radius:1px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;background:#4E80B4;white-space:nowrap}
 .src-gate{padding:10px 14px;border-radius:1px;font-size:13px;margin:10px 0}
 .src-gate.on{background:#ECFAF3;border:1px solid #B7EBD4;color:#046C4A}
@@ -176,7 +183,7 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
     .src-row-txt{font-size:13px}
     .src-bdg{align-self:flex-start}
     .src-btns{gap:8px}
-    .src-ok,.src-no{flex:1 1 0;max-width:210px;min-height:44px;padding:11px 8px;font-size:13px}
+    .src-ok,.src-no,.src-del{flex:1 1 0;max-width:210px;min-height:44px;padding:11px 8px;font-size:13px}
     .src-all{width:100%;max-width:428px;min-height:44px;padding:12px;font-size:13px}
     /* phải đủ hẹp để thắng .src-tbl td{display:block} ở trên — cùng thứ tự nhưng
        .src-tbl td có độ ưu tiên cao hơn nên .src-bulk-quiet trần sẽ bị đè */
@@ -288,6 +295,8 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
                     <?php endif; ?>
                     <?php if ( $ist !== 'rejected' ) : ?>
                         <button class="src-no" name="src_action" value="reject">Từ chối</button>
+                    <?php else : ?>
+                        <button class="src-del" name="src_action" value="delete" title="Xoá hẳn nguồn bị từ chối này">Xoá</button>
                     <?php endif; ?>
                 </form>
             </div>
@@ -331,6 +340,9 @@ $gate_on   = function_exists( 'sitetop_source_gate_enabled' ) && sitetop_source_
 function srcConfirm(form){
     var btn = document.activeElement;
     var act = btn && btn.name === 'src_action' ? btn.value : 'approve';
+    if(act === 'delete'){
+        return confirm('Xoá hẳn nguồn bị từ chối này? Không khôi phục được.');
+    }
     if(act === 'reject'){
         var note = prompt('Lý do từ chối nguồn này? (user sẽ nhìn thấy)');
         if(note === null) return false;
