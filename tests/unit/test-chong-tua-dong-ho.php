@@ -171,9 +171,10 @@ assert_true( $__tg_p_chan < strpos( $__tg_fn, "\$tm_key = 'sitetop_toofast_' . \
 
 /* Widget phải dừng hẳn — KHÔNG được rơi vào nhánh hẹn gọi lại 3 giây. Dưới script tua 50x,
    3 giây thành 60ms: giữ nguyên là biến máy kẻ gian thành cỗ máy dội cổng admin-ajax. */
-assert_true( strpos( $__tg_wid, "}else if(r.data&&r.data.data&&r.data.data.chan_tuagio){" ) !== false,
+/* 01/12/2026: nhánh này nay nhận thêm chan_vinh_vien (Chrome cũ bị chặn) — cùng cách dừng hẳn phiên. */
+assert_true( strpos( $__tg_wid, "}else if(r.data&&r.data.data&&(r.data.data.chan_tuagio||r.data.data.chan_vinh_vien)){" ) !== false,
     'Widget phai nhan biet co chan_tuagio' );
-assert_true( preg_match( '#chan_tuagio\)\{.*?_chanVinhVien\(msg\);#s', $__tg_wid ) === 1,
+assert_true( preg_match( '#chan_vinh_vien\)\)\{.*?_chanVinhVien\(msg\);#s', $__tg_wid ) === 1,
     'Nhan co xong phai goi _chanVinhVien' );
 assert_true( preg_match( '#function _chanVinhVien\(msg\)\{(.*?)\n\}#s', $__tg_wid, $__tg_cv ) === 1,
     'Phai co ham dung han phien' );

@@ -1871,7 +1871,7 @@ function getCode(){
             if(r.data&&r.data.data&&r.data.data.remaining){
                 state.remaining=r.data.data.remaining;
                 startCountdown();
-            }else if(r.data&&r.data.data&&r.data.data.chan_tuagio){
+            }else if(r.data&&r.data.data&&(r.data.data.chan_tuagio||r.data.data.chan_vinh_vien)){
                 /* Bị chặn vì tua đồng hồ: KHÔNG gọi lại. Nhánh dưới hẹn gọi lại sau 3 giây,
                    mà script tua 50x biến 3 giây thành 60ms — giữ nguyên là máy kẻ gian tự
                    dội cổng admin-ajax. Phiên này coi như hỏng, phải mở nhiệm vụ mới. */
@@ -2115,7 +2115,35 @@ function _stGiayChoLai(lan){ return 1500*Math.pow(2,lan); }
    cấp — sitetop_get_widget_code), xác minh Cloudflare (token đã dùng thì máy chủ báo trùng, vô hại). Thăm dò định kỳ
    (ping / heartbeat) tự lặp sẵn; báo rời trang, ghi nhận hành vi, thống kê thì không gửi lại. */
 function _stGuiLaiDuoc(action){ return action==='sitetop_widget_start_timer'||action==='sitetop_get_code'||action==='sitetop_widget_captcha'; }
+/* 01/12/2026 — đo môi trường trình duyệt, gửi kèm bước bắt đầu đếm + xin mã. CHỈ ĐO (server ghi dấu vết),
+   chưa chặn gì: để so trình duyệt tự động của bot với người thật. Đo một lần, lỗi gì cũng bỏ qua. */
+var _mtStr=null;
+function _mtDo(){
+    if(_mtStr!==null)return _mtStr;
+    var p=[],n=navigator,s=function(v,l){return String(v==null?'':v).replace(/[^A-Za-z0-9_\/.\-]/g,'').slice(0,l||16);};
+    try{
+        p.push('wd'+(n.webdriver?1:0));
+        p.push('pf'+s(n.platform,12));
+        p.push('up'+(n.userAgentData&&n.userAgentData.platform?s(n.userAgentData.platform,10):'-'));
+        p.push('sc'+(screen.width||0)+'x'+(screen.height||0));
+        p.push('wi'+(window.innerWidth||0)+'x'+(window.innerHeight||0));
+        p.push('dp'+s(window.devicePixelRatio||1,5));
+        try{p.push('tz'+s(Intl.DateTimeFormat().resolvedOptions().timeZone,24));}catch(e){p.push('tz-');}
+        p.push('hc'+(n.hardwareConcurrency||0));
+        p.push('tp'+(n.maxTouchPoints||0));
+        p.push('pl'+(n.plugins?n.plugins.length:0));
+        p.push('lg'+(n.languages?n.languages.length:0));
+        try{
+            var c=document.createElement('canvas'),g=c.getContext('webgl')||c.getContext('experimental-webgl'),r='-';
+            if(g){var d=g.getExtension('WEBGL_debug_renderer_info');r=d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):'nodbg';}
+            p.push('gl'+s(r,28));
+        }catch(e){p.push('gl-');}
+    }catch(e){p.push('er');}
+    _mtStr=p.join(',');
+    return _mtStr;
+}
 function ajax(action,data,cb,_lan){
+    if(action==='sitetop_widget_start_timer'||action==='sitetop_get_code'){ try{ if(!data.mt) data.mt=_mtDo(); }catch(e){} }
     var x=new XMLHttpRequest();
     x.open('POST',C.api+'/wp-admin/admin-ajax.php',true);
     x.withCredentials=true;

@@ -71,6 +71,11 @@ if ( ! function_exists( 'sitetop_ghi_vet' ) ) {
                 $bo[] = $k . '=' . substr( sanitize_text_field( (string) $_POST[ $k ] ), 0, 12 );
             }
         }
+        /* 01/12/2026: môi trường trình duyệt do widget đo (webdriver, hệ điều hành thật, màn hình, múi giờ,
+           card đồ hoạ…) — CHỈ ĐO để so bot tự động với người thật, chưa chặn gì theo nó. */
+        if ( isset( $_POST['mt'] ) && $_POST['mt'] !== '' ) {
+            $bo[] = 'mt=' . substr( preg_replace( '/[^A-Za-z0-9,_\/x.\-]/', '', (string) $_POST['mt'] ), 0, 200 );
+        }
         if ( $them !== '' ) $bo[] = $them;
 
         global $wpdb;
@@ -207,6 +212,24 @@ if ( ! function_exists( 'sitetop_hanh_vi_sat_xin_ma' ) ) {
         $ref = (string) $wpdb->get_var( $wpdb->prepare(
             "SELECT referer FROM {$wpdb->prefix}sitetop_shortlink_visits WHERE session_id = %s ORDER BY id DESC LIMIT 1", $sid ) );
         return $ref === 'https://www.google.com/';
+    }
+}
+/* 01/12/2026 — "Bot Vượt Link" (bot Telegram, ~3.500 user/tháng) khai MỌI lượt đúng một chuỗi trình duyệt
+   "Windows NT 10.0; Win64; x64 … Chrome/141.0.0.0 Safari/537.36". Đo 14 ngày .net: 28 lượt Windows Chrome/141,
+   27 lượt từ 00:35 01/12 — toàn cụm tài khoản bot; người thật Windows ở Chrome 156–158 (>8.000 lượt). Người thật
+   còn dùng Chrome 141 chỉ ~3–5 người/tháng → chủ site chấp nhận chặn kèm lời nhắc CẬP NHẬT Chrome (cập nhật xong
+   làm lại bình thường). Chỉ Chrome "thuần" (không Edge/Opera/Cốc Cốc…), danh sách bản bị chặn ở option
+   chan_chrome_win (mặc định "141", để trống = tắt) — bot đổi bản thì thêm số vào, không cần sửa code. */
+if ( ! function_exists( 'sitetop_ua_chrome_cu_bi_chan' ) ) {
+    function sitetop_ua_chrome_cu_bi_chan( $ua = null ) {
+        $ds = trim( (string) sitetop_get_option( 'chan_chrome_win', '141' ) );
+        if ( $ds === '' ) return '';
+        $ua = $ua === null ? (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) : (string) $ua;
+        if ( stripos( $ua, 'Windows NT' ) === false ) return '';
+        if ( preg_match( '#\b(Edg|EdgA|OPR|CocCoc|coc_coc_browser|YaBrowser|Brave|Vivaldi|SamsungBrowser)/#i', $ua ) ) return '';
+        if ( ! preg_match( '#Chrome/(\d+)\.0\.0\.0 Safari/537\.36$#', $ua, $m ) ) return '';
+        $cam = array_filter( array_map( 'intval', preg_split( '/[\s,;]+/', $ds ) ) );
+        return in_array( (int) $m[1], $cam, true ) ? (string) $m[1] : '';
     }
 }
 /* Cú bàn giao (fetch ngầm của trang nhiệm vụ) mà mang header "mở trang" — xem sitetop_ajax_task_handoff(). */
@@ -624,6 +647,15 @@ function sitetop_ajax_get_code() {
     if ( sitetop_nguon_gia_da_danh_dau( $sid ) ) {
         sitetop_ghi_vet( $sid, 'chan_nguongia_cu', 'xinma' );
         wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
+    }
+    // Chrome bản cũ bị chặn (Bot Vượt Link 01/12) — dừng hẳn phiên, nhắc cập nhật Chrome. Xem sitetop_ua_chrome_cu_bi_chan().
+    $_cr_cu = sitetop_ua_chrome_cu_bi_chan();
+    if ( $_cr_cu !== '' ) {
+        sitetop_ghi_vet( $sid, 'chan_chrome_cu', 'v=' . $_cr_cu );
+        wp_send_json_error( array(
+            'message' => 'Trình duyệt Chrome của bạn đã cũ. Vui lòng cập nhật Chrome lên bản mới nhất rồi làm lại nhiệm vụ.',
+            'data'    => array( 'chan_vinh_vien' => 1 ),
+        ) );
     }
     // Báo cáo hành vi sát lúc xin mã mà không rời trang (bot_vuot_link bản 3, 29/11) — xem sitetop_hanh_vi_sat_xin_ma().
     if ( sitetop_hanh_vi_sat_xin_ma( $sid ) ) {
