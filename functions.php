@@ -1478,6 +1478,7 @@ if ( ! function_exists( 'sitetop_verify_turnstile' ) ) {
         if ( is_wp_error( $resp ) ) return true; // network error → fail open
         if ( (int) wp_remote_retrieve_response_code( $resp ) !== 200 ) return true; // transport issue → fail open
         $body = json_decode( wp_remote_retrieve_body( $resp ), true );
+        $GLOBALS['sitetop_turnstile_ket_qua'] = is_array( $body ) ? $body : array();   // 01/12/2026: cho dấu vết captcha widget
         return ! empty( $body['success'] );
     }
 }
@@ -1501,7 +1502,21 @@ function sitetop_ajax_widget_captcha() {
     }
     $ip = function_exists( 'sitetop_get_real_ip' ) ? sitetop_get_real_ip() : ( $_SERVER['REMOTE_ADDR'] ?? '' );
     // Xét ĐÚNG công tắc của cổng này, không mượn công tắc của trang đăng nhập.
-    if ( ! sitetop_verify_turnstile( $token, $ip, 'widget_captcha_enabled' ) ) {
+    $GLOBALS['sitetop_turnstile_ket_qua'] = array();
+    $_ts_ok = sitetop_verify_turnstile( $token, $ip, 'widget_captcha_enabled' );
+    /* 01/12/2026 — ĐO, KHÔNG CHẶN: "Bot Vượt Link" + bot_vuot_link bản mới giả trọn mọi cổng đang ghi
+       dấu vết (header, tham số, nhịp giờ) — không còn dấu nào tách được bot khỏi người thật an toàn.
+       Captcha là bước bot phải nhờ dịch vụ giải hộ; Cloudflare trả về tên miền nơi captcha được
+       giải (hostname) và lúc giải (challenge_ts). Ghi lại để so bot với người thật trước khi đặt luật. */
+    if ( function_exists( 'sitetop_ghi_vet' ) ) {
+        $_kq   = (array) ( $GLOBALS['sitetop_turnstile_ket_qua'] ?? array() );
+        $_host = isset( $_kq['hostname'] ) ? preg_replace( '/[^a-z0-9.\-]/i', '', (string) $_kq['hostname'] ) : '-';
+        $_tuoi = ! empty( $_kq['challenge_ts'] ) ? ( time() - (int) strtotime( (string) $_kq['challenge_ts'] ) ) . 's' : '-';
+        $_loi  = ! empty( $_kq['error-codes'] ) ? substr( preg_replace( '/[^a-z0-9\-,]/i', '', implode( ',', (array) $_kq['error-codes'] ) ), 0, 40 ) : '';
+        sitetop_ghi_vet( $session_id, $_ts_ok ? 'captcha' : 'captcha_hong',
+            'ts_host=' . ( $_host !== '' ? $_host : '-' ) . ' ts_tuoi=' . $_tuoi . ( $_loi !== '' ? ' ts_loi=' . $_loi : '' ) );
+    }
+    if ( ! $_ts_ok ) {
         wp_send_json_error( 'captcha_failed' );
     }
     // Mark this session as captcha-cleared. TTL = visit max age (2h, xem verify_and_pay age check):
