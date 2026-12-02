@@ -2395,7 +2395,9 @@ function initStep2Return(savedSession,nguon){
     var _s2Gan=function(btn){
     if(_s2DaGan)return; _s2DaGan=true;
 
-    btn.onclick=function(){
+    var _s2Bam=function(){
+        /* 02/12/2026: lấy lại NÚT HIỆN TẠI — nút có thể đã bị dựng lại (web khách hoãn script / gắn lại widget). */
+        btn=document.getElementById('tn-btn')||btn;
         /* KHÔNG gỡ handler nữa. Bản cũ đặt btn.onclick=null ngay cú bấm đầu, nên bấm thêm
            lần nữa trong 15 giây là nút câm hẳn — đúng cảm giác "khựng lại". */
         if(_s2Chay){ showToast('Đang đếm giờ, vui lòng đợi',2500); return; }
@@ -2457,6 +2459,10 @@ function initStep2Return(savedSession,nguon){
             }
         },1000);
     };
+    btn.onclick=_s2Bam;
+    /* 02/12/2026 — chủ site: bấm CODE ở trang bước 2 lại ra đếm 70s. Nút được tạo với onclick="window._stWidgetClick()"
+       (hàm BƯỚC 1); bị dựng lại sau khi gán là mất handler bước 2. Đăng ký ra ngoài để hàm bước 1 tự chuyển sang. */
+    try{ window._tnS2Bam=_s2Bam; }catch(e){}
 
     /* XOÁ CỜ BƯỚC 2 SAU KHI ĐÃ GẮN ĐƯỢC NÚT. Bản cũ xoá ngay đầu hàm rồi mới `if(!btn)
        return` — nút chưa kịp vào DOM là phiên mất sạch đường cứu, tải lại trang cũng
@@ -2512,6 +2518,8 @@ window._stCaptchaAbort=function(msg){
 
 // Global functions for onclick
 window._stWidgetClick=function(){
+    // 02/12/2026: đang ở trang bước 2 → bấm nút là chạy 15 giây của bước 2 (nút có thể đã bị dựng lại mất handler riêng).
+    if(state.step2Mode&&typeof window._tnS2Bam==='function'){ window._tnS2Bam(); return; }
     // Block incognito/private browsing
     if(state.isIncognito){
         showToast('Bạn đang sử dụng trình duyệt ẩn danh, vui lòng tắt đi và thử lại!',4000,'warn');

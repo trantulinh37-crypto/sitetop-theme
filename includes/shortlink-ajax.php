@@ -2375,29 +2375,10 @@ function sitetop_ajax_widget_verify_access() {
         $_vang = ( $_left && ( time() - (int) $_left ) > SITETOP_AWAY_GAP )
               || ( $seen && ( time() - (int) $seen ) > SITETOP_PRESENCE_GAP )
               || ( ! $seen && $_tr0 > $_req0 + SITETOP_PRESENCE_GAP );
-        /* 02/12/2026 (chủ site) — camp "Không yêu cầu chuyển động", 2 bước, ĐÃ ĐỦ GIỜ BƯỚC 1: khách đang sang link
-           nội bộ làm bước 2, KHÔNG đếm lại bước 1 (trước đây chuyển trang chậm là bị chạy lại trọn 70–80 giây).
-           Chưa đủ giờ bước 1 thì vẫn áp chốt như cũ — không ở trên trang là không được tính giờ. */
-        $_kcd       = (bool) sitetop_camp_khong_doi_cd( $visit->campaign_id ?? 0 );
-        $_kcd_buoc2 = ( $visit->traffic_type ?? '' ) === '2step' && $_tr0 >= $_req0 && $_kcd;
-        /* 02/12/2026 (chủ site) — camp "Không yêu cầu chuyển động": rời web thì DỪNG, quay lại thì CHẠY TIẾP từ
-           chỗ đã dừng (không đếm lại từ đầu). Làm bằng cách dời mốc bắt đầu lùi đúng số giây vắng mặt, giữ dấu
-           "đã bấm chạy" để widget tự chạy tiếp. Không có mốc rời/nhịp nào (không biết vắng bao lâu) → như cũ. */
-        $_moc_di = $_left ? (int) $_left : ( $seen ? (int) $seen : 0 );
-        if ( $_vang && ! $_kcd_buoc2 && $_kcd && $_moc_di > 0 ) {
-            $_vang_giay = max( 0, time() - $_moc_di );
-            $_bay_gio   = sitetop_current_time();
-            $_moi       = date( 'Y-m-d H:i:s', strtotime( $visit->created_at ) + $_vang_giay );
-            if ( strtotime( $_moi ) > strtotime( $_bay_gio ) ) $_moi = $_bay_gio;
-            $wpdb->update( "{$p}shortlink_visits",
-                array( 'created_at' => $_moi ),
-                array( 'session_id' => $visit->session_id, 'reward_paid' => 0 )
-            );
-            $visit->created_at = $_moi;
-            delete_transient( 'sitetop_seen_' . $visit->session_id );
-            delete_transient( 'sitetop_left_' . $visit->session_id );
-            if ( function_exists( 'sitetop_ghi_vet' ) ) sitetop_ghi_vet( $visit->session_id, 'kcd_chay_tiep', 'vang=' . $_vang_giay . 's' );
-        } elseif ( $_vang && ! $_kcd_buoc2 ) {
+        /* 02/12/2026 (chủ site chốt cuối): THOÁT / ĐÓNG web → đếm lại TỪ ĐẦU BƯỚC 1, mọi camp (kể cả "Không yêu cầu
+           chuyển động", kể cả đang ở bước 2). Chuyển trang nội bộ chỉ đứt 1–2 giây nên không chạm ngưỡng SITETOP_AWAY_GAP.
+           (Bản "quay lại chạy tiếp" + miễn chốt ở bước 2 làm trong ngày đã bỏ.) */
+        if ( $_vang ) {
             $lai = sitetop_current_time();
             $wpdb->update( "{$p}shortlink_visits",
                 array( 'created_at' => $lai, 'verify_code' => null, 'code_shown_at' => null ),
@@ -2411,6 +2392,7 @@ function sitetop_ajax_widget_verify_access() {
                rồi mới đếm đủ gói thời gian của camp. */
             delete_transient( 'sitetop_timer_' . $visit->session_id );
             delete_transient( 'sitetop_left_'  . $visit->session_id );
+            delete_transient( 'sitetop_b1xong_' . $visit->session_id );   // 02/12: đếm lại từ đầu bước 1 → bỏ dấu "đã xong bước 1"
         }
     }
 

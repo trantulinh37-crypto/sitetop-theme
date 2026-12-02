@@ -6,15 +6,11 @@ $__ks = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/shortlink
 // Chủ site 02/12: ON vẫn DỪNG đồng hồ khi ngồi yên / rời trang, vẫn hiện "Lướt xuống cuối để lấy mã" ở 4 giây cuối.
 assert_true( strpos( $__k, "if(!state.khongCD&&_mocGio()-_lastMouseMove>_mouseIdleLimit){_pauseCountdown('mouse_idle');return;}" ) !== false, 'ON: o tren trang thi dong ho cu chay du ngoi yen' );
 assert_true( strpos( $__k, "if(document.hidden){_pauseCountdown('tab_hidden');return;}" ) !== false, 'ON van dung khi an tab / roi trang' );
-assert_true( strpos( $__ks, "if ( \$_vang && ! \$_kcd_buoc2 && \$_kcd && \$_moc_di > 0 ) {" ) !== false
-          && strpos( $__ks, "strtotime( \$visit->created_at ) + \$_vang_giay" ) !== false, 'ON: roi web roi quay lai -> chay tiep (doi moc bat dau theo so giay vang)' );
 assert_true( strpos( $__k, 'if(!_bh.finalShown&&state.remaining<=4&&state.remaining>1&&!state.codeReady){' ) !== false, 'ON van hien the Luot xuong cuoi' );
 assert_true( strpos( $__k, "state.khongCD=!!(d.data.khong_cd);   // 02/12/2026: nhận cờ TRƯỚC nhánh bước 2" ) !== false, 'Nhan co truoc nhanh buoc 2 (maychu)' );
 assert_true( preg_match( "#localStorage\\.setItem\\('tno?_kcd',state\\.sessionId\\)#", $__k ) === 1, 'Nho co theo phien cho trang buoc 2' );
 assert_true( preg_match( "#localStorage\\.getItem\\('tno?_kcd'\\)===savedSession\\) _s2KhongCD=true;#", $__k ) === 1, 'Trang buoc 2 doc co dung phien' );
 assert_true( strpos( $__k, 'btn.onclick(); }catch(e){} },400); }' ) === false, 'Buoc 2: KHONG tu chay — phai bam nut CODE moi dem 15 giay (chu site 02/12)' );
-assert_true( strpos( $__ks, "} elseif ( \$_vang && ! \$_kcd_buoc2 ) {" ) !== false
-          && strpos( $__ks, "( \$visit->traffic_type ?? '' ) === '2step' && \$_tr0 >= \$_req0" ) !== false, 'ON + 2 buoc + da du gio buoc 1: khong dem lai buoc 1; con lai giu chot' );
 
 // 02/12/2026: ẩn/hiện tab ở trang bước 2 không được dựng lại đồng hồ bước 1 (lỗi "click nội bộ lại đếm 70")
 assert_true( strpos( $__k, "function _pauseCountdown(reason){" ) !== false && strpos( $__k, "if(state.step2Mode||!state.countdownStarted)return;\n    if(_cdPaused)return;" ) !== false, 'Dung dong ho buoc 1: bo qua o trang buoc 2 / chua bam chay' );
@@ -27,3 +23,8 @@ assert_true( strpos( $__ks, "if ( ! \$is_step2 && ! get_transient( 'sitetop_b1xo
 assert_true( strpos( $__ks, "&& get_transient( 'sitetop_b1xong_' . \$visit->session_id )" ) !== false, 'verify_access nhan buoc 2 nho dau xong buoc 1' );
 $__b1a = strpos( $__ks, "set_transient( 'sitetop_b1xong_' . \$sid" ); $__b1c = strrpos( substr( $__ks, 0, $__b1a ), 'if ( $spent_on_target < $can_co ) {' );
 assert_true( $__b1c !== false, 'Dau chi dat SAU chot kiem du gio buoc 1' );
+
+// 02/12/2026 chốt cuối: thoát web → đếm lại từ đầu bước 1 (mọi camp), bỏ dấu xong bước 1; bấm CODE ở trang bước 2 luôn là 15 giây
+assert_true( strpos( $__ks, '_kcd_buoc2' ) === false && strpos( $__ks, 'kcd_chay_tiep' ) === false, 'Bo ban chay tiep / mien chot o buoc 2' );
+assert_true( strpos( $__ks, "delete_transient( 'sitetop_b1xong_' . \$visit->session_id );" ) !== false, 'Dem lai tu dau thi bo dau xong buoc 1' );
+assert_true( preg_match( "#state\\.step2Mode\\&\\&typeof window\\._tno?S2Bam===.function.\\)\\{ window\\._tno?S2Bam\\(\\); return; \\}#", $__k ) === 1, 'Ham bam buoc 1 tu chuyen sang 15 giay khi o trang buoc 2' );
