@@ -419,7 +419,7 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
        khoản pool_sitetop_one (user thật nhận thưởng bên .one theo luật .one). */
     if ( function_exists( 'sitetop_cn_la_luot_pool' ) && sitetop_cn_la_luot_pool( $visit ) ) {
         $should_pay_reward = false;
-        $skip_reasons[] = 'pool_sitetop_one';
+        $skip_reasons[] = function_exists( 'sitetop_cn_host_slug' ) ? 'pool_' . sitetop_cn_host_slug() : 'pool_sitetop_one';   // hai chiều 02/12/2026: .one ghi pool_sitetop_net
     }
 
     /* DẤU QUAN SÁT — widget báo đang chạy trong iframe/tab nền (kf=0).

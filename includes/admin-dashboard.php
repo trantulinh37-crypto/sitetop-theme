@@ -393,6 +393,8 @@ function sitetop_ajax_admin_update_campaign() {
         }
     }
 
+    /* Camp gương nhận từ .one (cầu nối hai chiều 02/12/2026): Traffic/ngày admin nhập = HẠN RIÊNG của .net; cột ghi mức hiệu lực, .one không đổi. */
+    if (function_exists('sitetop_cn_admin_sua_han_rieng')) sitetop_cn_admin_sua_han_rieng($id, $_POST);
     $result = sitetop_update_campaign($id, $_POST);
     if (is_wp_error($result)) wp_send_json_error($result->get_error_message());
     if ($result === false) wp_send_json_error('Update failed');
@@ -473,6 +475,8 @@ function sitetop_admin_camp_du_lieu($id) {
          LEFT JOIN {$p}customer_orders co ON co.id = kc.order_id WHERE kc.id=%d", (int) $id
     ));
     if (!$c) return null;
+    $_la_guong = function_exists('sitetop_cn_la_camp_nguon') && sitetop_cn_la_camp_nguon($c);   // camp nhận từ .one (02/12/2026)
+    if ($_la_guong && function_exists('sitetop_cn_han_rieng_cua') && sitetop_cn_han_rieng_cua($c->id) > 0) $c->daily_traffic = sitetop_cn_han_rieng_cua($c->id);
     return array(
         'id'=>$c->id, 'title'=>$c->title, 'keyword'=>$c->keyword, 'target_url'=>$c->target_url,
         'destination_urls'=>sitetop_campaign_destinations($c),
@@ -492,6 +496,7 @@ function sitetop_admin_camp_du_lieu($id) {
         'serp_page'=>(int)($c->serp_page ?? 1),
         'completed'=>(int)($c->completed ?? 0),   // ô Số ngày: "đã chạy x lượt · còn ≈ y ngày" (14/11/2026)
         'ghi_chu'=>function_exists('sitetop_ghi_chu_camp_lay') ? sitetop_ghi_chu_camp_lay($c->id) : '', // ghi chú admin (14/11/2026)
+        'la_guong'=>$_la_guong ? 1 : 0,   // camp nhận từ .one — khung sửa ẩn cờ "cho phép nhận" (02/12/2026)
     );
 }
 

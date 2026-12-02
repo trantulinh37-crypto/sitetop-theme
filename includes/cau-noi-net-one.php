@@ -44,8 +44,26 @@ function sitetop_cn_vai_tro() {
     $host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
     return ( strpos( $host, 'sitetop.one' ) !== false ) ? 'pool' : 'nguon';
 }
-function sitetop_cn_la_pool()  { return sitetop_cn_vai_tro() === 'pool'; }
-function sitetop_cn_la_nguon() { return sitetop_cn_vai_tro() === 'nguon'; }
+/* HAI CHIỀU (02/12/2026, chủ site: "tôi cũng muốn làm cho .one đẩy camp sang .net giống như .net hiện tại đẩy camp sang .one"):
+   mỗi site đóng CẢ HAI vai cùng lúc — gửi camp của mình (vai nguồn) và nhận camp của bên kia (vai pool). Mỗi chiều có công tắc
+   riêng: gửi = sitetop_cn_bat + cờ từng camp; nhận = sitetop_cn_nhan. sitetop_cn_vai_tro() nay là VAI GỐC của site (đặt tên
+   tài khoản, mặc định công tắc): .net gốc 'nguon', .one gốc 'pool'. Camp nhận từ bên kia KHÔNG BAO GIỜ được gửi ngược lại. */
+function sitetop_cn_la_pool()  { return true; }
+function sitetop_cn_la_nguon() { return true; }
+
+/** Hậu tố ngắn của một host: sitetop.one → 'one'. Dùng đặt tên tài khoản/nhãn theo chiều. */
+function sitetop_cn_duoi( $host ) {
+    $host = strtolower( (string) $host );
+    $p = strrpos( $host, '.' );
+    $d = $p === false ? $host : substr( $host, $p + 1 );
+    $d = preg_replace( '/[^a-z0-9]/', '', $d );
+    return $d !== '' ? $d : 'doitac';
+}
+/** Nhãn ngắn của site bên kia / site mình: '.net', '.one'. */
+function sitetop_cn_ten_doi_tac() { return '.' . sitetop_cn_duoi( sitetop_cn_doi_tac_host() ); }
+function sitetop_cn_ten_minh()    { return '.' . sitetop_cn_duoi( sitetop_cn_self_host() ); }
+/** Tên đăng nhập chuẩn hoá theo host bên kia: sitetop.one → sitetop_one. */
+function sitetop_cn_host_slug() { return preg_replace( '/[^a-z0-9_]/', '_', sitetop_cn_doi_tac_host() ); }
 
 function sitetop_cn_secret() {
     return trim( (string) get_option( 'sitetop_cn_secret', '' ) );
@@ -54,7 +72,7 @@ function sitetop_cn_secret() {
 /** URL gốc của site bên kia (mặc định theo vai trò; đổi được ở Cài đặt — local test trỏ về localhost). */
 function sitetop_cn_doi_tac_url() {
     $u = trim( (string) get_option( 'sitetop_cn_doi_tac_url', '' ) );
-    if ( $u === '' ) $u = sitetop_cn_la_pool() ? 'https://sitetop.net' : 'https://sitetop.one';
+    if ( $u === '' ) $u = sitetop_cn_vai_tro() === 'pool' ? 'https://sitetop.net' : 'https://sitetop.one';
     return untrailingslashit( $u );
 }
 function sitetop_cn_doi_tac_host() {
@@ -66,7 +84,8 @@ function sitetop_cn_self_host() {
 
 /** Pool: công tắc "Nhận nhiệm vụ từ .net". Nguồn: công tắc "Cho sitetop.one nhận camp". */
 function sitetop_cn_nhan() { return (int) get_option( 'sitetop_cn_nhan', 0 ) === 1; }
-function sitetop_cn_nguon_bat() { return (int) get_option( 'sitetop_cn_bat', 1 ) === 1; }
+/* Mặc định công tắc GỬI: site gốc nguồn (.net) = ON như trước; site gốc pool (.one) = OFF tới khi admin bật (02/12/2026). */
+function sitetop_cn_nguon_bat() { return (int) get_option( 'sitetop_cn_bat', sitetop_cn_vai_tro() === 'nguon' ? 1 : 0 ) === 1; }
 
 /** Nhật ký ngắn cho bảng admin (50 dòng gần nhất) — KHÔNG ghi khoá, không ghi mã. */
 function sitetop_cn_log( $dong ) {
@@ -198,15 +217,14 @@ function sitetop_cn_hau_ky( $viec ) {
 add_action( 'rest_api_init', function () {
     $pub = array( 'permission_callback' => '__return_true', 'methods' => 'POST' );
     register_rest_route( SITETOP_CN_NS, '/ping', $pub + array( 'callback' => 'sitetop_cn_rest_ping' ) );
-    if ( sitetop_cn_la_nguon() ) {
-        register_rest_route( SITETOP_CN_NS, '/camps',      $pub + array( 'callback' => 'sitetop_cn_rest_camps' ) );
-        register_rest_route( SITETOP_CN_NS, '/phien',      $pub + array( 'callback' => 'sitetop_cn_rest_phien' ) );
-        register_rest_route( SITETOP_CN_NS, '/xac-minh',   $pub + array( 'callback' => 'sitetop_cn_rest_xac_minh' ) );
-        register_rest_route( SITETOP_CN_NS, '/trang-thai', $pub + array( 'callback' => 'sitetop_cn_rest_trang_thai' ) );
-    } else {
-        register_rest_route( SITETOP_CN_NS, '/san-sang',   $pub + array( 'callback' => 'sitetop_cn_rest_san_sang' ) );
-        register_rest_route( SITETOP_CN_NS, '/dong-bo',    $pub + array( 'callback' => 'sitetop_cn_rest_dong_bo' ) );
-    }
+    // Vai nguồn (gửi camp của mình)
+    register_rest_route( SITETOP_CN_NS, '/camps',      $pub + array( 'callback' => 'sitetop_cn_rest_camps' ) );
+    register_rest_route( SITETOP_CN_NS, '/phien',      $pub + array( 'callback' => 'sitetop_cn_rest_phien' ) );
+    register_rest_route( SITETOP_CN_NS, '/xac-minh',   $pub + array( 'callback' => 'sitetop_cn_rest_xac_minh' ) );
+    register_rest_route( SITETOP_CN_NS, '/trang-thai', $pub + array( 'callback' => 'sitetop_cn_rest_trang_thai' ) );
+    // Vai pool (nhận camp của bên kia)
+    register_rest_route( SITETOP_CN_NS, '/san-sang',   $pub + array( 'callback' => 'sitetop_cn_rest_san_sang' ) );
+    register_rest_route( SITETOP_CN_NS, '/dong-bo',    $pub + array( 'callback' => 'sitetop_cn_rest_dong_bo' ) );
 } );
 
 function sitetop_cn_rest_ping( $req ) {
@@ -242,16 +260,17 @@ function sitetop_cn_co_cot_cho_phep() { return (bool) get_option( 'sitetop_migra
 function sitetop_cn_pool_user_id() {
     $id = (int) get_option( 'sitetop_cn_pool_user', 0 );
     if ( $id > 0 && get_userdata( $id ) ) return $id;
-    $u = get_user_by( 'login', 'pool_sitetop_one' );
+    $ten = 'pool_' . sitetop_cn_host_slug();   // .net: pool_sitetop_one · .one: pool_sitetop_net
+    $u = get_user_by( 'login', $ten );
     if ( $u ) {
         $id = (int) $u->ID;
     } else {
         add_filter( 'pre_wp_mail', '__return_false', 99 );
         $id = wp_insert_user( array(
-            'user_login'   => 'pool_sitetop_one',
+            'user_login'   => $ten,
             'user_pass'    => wp_generate_password( 40, true, true ),
-            'user_email'   => 'pool-sitetop-one@' . sitetop_cn_self_host(),
-            'display_name' => 'Pool sitetop.one',
+            'user_email'   => str_replace( '_', '-', $ten ) . '@' . sitetop_cn_self_host(),
+            'display_name' => 'Pool ' . sitetop_cn_doi_tac_host(),
             'role'         => 'subscriber',
         ) );
         remove_filter( 'pre_wp_mail', '__return_false', 99 );
@@ -270,10 +289,11 @@ function sitetop_cn_pool_shortlink_id() {
     if ( $id > 0 && $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$p}user_shortlinks WHERE id = %d", $id ) ) ) return $id;
     $uid = sitetop_cn_pool_user_id();
     if ( ! $uid ) return 0;
-    $id = (int) $wpdb->get_var( "SELECT id FROM {$p}user_shortlinks WHERE code = 'pool-one' LIMIT 1" );
+    $ma = 'pool-' . sitetop_cn_duoi( sitetop_cn_doi_tac_host() );   // .net: pool-one · .one: pool-net
+    $id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$p}user_shortlinks WHERE code = %s LIMIT 1", $ma ) );
     if ( ! $id ) {
         $wpdb->insert( "{$p}user_shortlinks", array(
-            'user_id' => $uid, 'code' => 'pool-one', 'alias' => null,
+            'user_id' => $uid, 'code' => $ma, 'alias' => null,
             'original_url' => sitetop_cn_doi_tac_url(), 'fallback_url' => '',
             'status' => 'disabled', 'created_via' => 'cau_noi', 'created_at' => sitetop_current_time(),
         ) );
@@ -359,6 +379,7 @@ function sitetop_cn_camps_cho_pool() {
     $min_balance = (int) sitetop_get_option( 'customer_min_balance', 20000 );
     $out = array();
     foreach ( (array) $rows as $kc ) {
+        if ( sitetop_cn_la_camp_nguon( $kc ) ) continue;   // camp NHẬN từ bên kia — không gửi ngược lại (hai chiều, 02/12/2026)
         $loai = $kc->task_type ?: $kc->campaign_type;
         if ( $loai === 'keyword_search' && trim( (string) $kc->keyword ) === '' ) continue;
         $bal = function_exists( 'sitetop_get_customer_balance_amount' ) ? sitetop_get_customer_balance_amount( (int) $kc->customer_id ) : 0;
@@ -440,10 +461,12 @@ function sitetop_cn_rest_camps( $req ) {
 function sitetop_cn_camp_nhan_duoc( $camp_id ) {
     global $wpdb; $p = $wpdb->prefix . SITETOP_PREFIX;
     if ( ! sitetop_cn_co_cot_cho_phep() ) return null;
-    return $wpdb->get_row( $wpdb->prepare(
-        "SELECT kc.id, kc.order_id, kc.daily_traffic, kc.completed, co.daily_traffic AS order_daily_traffic
+    $kc = $wpdb->get_row( $wpdb->prepare(
+        "SELECT kc.id, kc.title, kc.order_id, kc.daily_traffic, kc.completed, co.daily_traffic AS order_daily_traffic
          FROM {$p}keyword_campaigns kc INNER JOIN {$p}customer_orders co ON co.id = kc.order_id
          WHERE kc.id = %d AND kc.status = 'active' AND co.status = 'active' AND kc.cho_phep_nguon = 1", (int) $camp_id ) );
+    if ( $kc && sitetop_cn_la_camp_nguon( $kc ) ) return null;   // camp nhận từ bên kia — không phục vụ ngược (02/12/2026)
+    return $kc;
 }
 
 /**
@@ -580,6 +603,9 @@ function sitetop_cn_rest_xac_minh( $req ) {
  */
 function sitetop_cn_nguon_bao_doi( $ly_do = '' ) {
     if ( ! sitetop_cn_la_nguon() || sitetop_cn_secret() === '' || ! sitetop_cn_nguon_bat() ) return false;
+    /* Hai chiều (02/12/2026): đang đồng bộ camp NHẬN từ bên kia thì việc cập nhật camp gương không được báo ngược —
+       nếu không: A đồng bộ → sửa camp gương → báo B → B đồng bộ → sửa camp gương → báo A … lặp mãi. */
+    if ( ! empty( $GLOBALS['sitetop_cn_dang_dong_bo'] ) ) return false;
     static $da_xep = false;
     if ( $da_xep ) return true;
     if ( get_transient( 'sitetop_cn_bao_doi' ) ) return false;
@@ -631,16 +657,17 @@ function sitetop_cn_la_camp_nguon( $camp ) {
 function sitetop_cn_fed_customer_id() {
     $id = (int) get_option( 'sitetop_cn_fed_customer', 0 );
     if ( $id > 0 && get_userdata( $id ) ) return $id;
-    $u = get_user_by( 'login', 'nguon_sitetop_net' );
+    $ten = 'nguon_' . sitetop_cn_host_slug();   // .one: nguon_sitetop_net · .net: nguon_sitetop_one
+    $u = get_user_by( 'login', $ten );
     if ( $u ) {
         $id = (int) $u->ID;
     } else {
         add_filter( 'pre_wp_mail', '__return_false', 99 );
         $id = wp_insert_user( array(
-            'user_login'   => 'nguon_sitetop_net',
+            'user_login'   => $ten,
             'user_pass'    => wp_generate_password( 40, true, true ),
-            'user_email'   => 'nguon-sitetop-net@' . sitetop_cn_self_host(),
-            'display_name' => 'Nguồn sitetop.net',
+            'user_email'   => str_replace( '_', '-', $ten ) . '@' . sitetop_cn_self_host(),
+            'display_name' => 'Nguồn ' . sitetop_cn_doi_tac_host(),
             'role'         => 'customer',
         ) );
         remove_filter( 'pre_wp_mail', '__return_false', 99 );
@@ -727,6 +754,15 @@ function sitetop_cn_dong_bo( $ly_do = 'cron' ) {
     }
     $fed = sitetop_cn_fed_customer_id();
     if ( ! $fed ) return new WP_Error( 'fed', 'Chưa tạo được tài khoản liên kết' );
+    $GLOBALS['sitetop_cn_dang_dong_bo'] = true;   // chặn báo ngược trong lúc sửa camp gương (hai chiều)
+    try {
+        return sitetop_cn_dong_bo_chay( $fed, $ly_do );
+    } finally {
+        $GLOBALS['sitetop_cn_dang_dong_bo'] = false;
+    }
+}
+
+function sitetop_cn_dong_bo_chay( $fed, $ly_do ) {
 
     $r = sitetop_cn_goi( 'camps', array( 'tu' => sitetop_cn_self_host(), 'rieng' => sitetop_cn_han_rieng_theo_nguon() ), true, 8 );   // kèm bảng hạn riêng (13/10/2026)
     if ( is_wp_error( $r ) ) {
@@ -756,7 +792,7 @@ function sitetop_cn_dong_bo( $ly_do = 'cron' ) {
         if ( ! $cid ) {
             $moi = sitetop_create_keyword_campaign( array(
                 'customer_id'       => $fed,
-                'customer_username' => $fed_user ? $fed_user->user_login : 'nguon_sitetop_net',
+                'customer_username' => $fed_user ? $fed_user->user_login : 'nguon_' . sitetop_cn_host_slug(),
                 'title'             => $truong['title'],
                 'keyword'           => $truong['keyword'],
                 'target_url'        => $truong['target_url'],
@@ -801,7 +837,11 @@ function sitetop_cn_dong_bo( $ly_do = 'cron' ) {
     sitetop_cn_log( "Đồng bộ ({$ly_do}): {$tao} tạo, {$sua} cập nhật, {$dung} tạm dừng, {$loi} lỗi" );
     return $kq;
 }
-add_action( 'sitetop_5min_cron', function () { if ( sitetop_cn_la_pool() && sitetop_cn_secret() !== '' ) sitetop_cn_dong_bo( 'cron' ); } );
+add_action( 'sitetop_5min_cron', function () {
+    if ( sitetop_cn_secret() === '' ) return;
+    if ( ! sitetop_cn_nhan() && empty( sitetop_cn_map() ) ) return;   // chiều nhận chưa từng bật — khỏi chạy (hai chiều 02/12/2026)
+    sitetop_cn_dong_bo( 'cron' );
+} );
 
 /**
  * Lượt mới trên .one vừa được gán camp. Camp .net → đăng ký lượt gương bên nguồn.
@@ -1158,81 +1198,103 @@ function sitetop_cn_luu_cai_dat() {
         $u = esc_url_raw( trim( (string) wp_unslash( $_POST['sitetop_cn_doi_tac_url'] ) ) );
         update_option( 'sitetop_cn_doi_tac_url', $u, false );
     }
-    if ( sitetop_cn_la_pool() ) {
-        if ( isset( $_POST['sitetop_cn_nhan'] ) ) {
-            $moi = ( (string) $_POST['sitetop_cn_nhan'] === '1' ) ? 1 : 0;
-            $cu  = (int) get_option( 'sitetop_cn_nhan', 0 );
-            update_option( 'sitetop_cn_nhan', $moi, false );
-            if ( $moi !== $cu ) {
-                sitetop_cn_log( $moi ? 'Bật nhận nhiệm vụ từ .net' : 'TẮT nhận nhiệm vụ từ .net' );
-                sitetop_cn_dong_bo( $moi ? 'bat' : 'tat' );   // OFF → tạm dừng ngay; ON → kéo camp ngay
+    // Chiều NHẬN (vai pool)
+    if ( isset( $_POST['sitetop_cn_nhan'] ) ) {
+        $moi = ( (string) $_POST['sitetop_cn_nhan'] === '1' ) ? 1 : 0;
+        $cu  = (int) get_option( 'sitetop_cn_nhan', 0 );
+        update_option( 'sitetop_cn_nhan', $moi, false );
+        if ( $moi !== $cu ) {
+            sitetop_cn_log( ( $moi ? 'Bật' : 'TẮT' ) . ' nhận nhiệm vụ từ ' . sitetop_cn_ten_doi_tac() );
+            sitetop_cn_dong_bo( $moi ? 'bat' : 'tat' );   // OFF → tạm dừng ngay; ON → kéo camp ngay
+        }
+    }
+    // Chiều GỬI (vai nguồn)
+    if ( isset( $_POST['sitetop_cn_bat'] ) ) {
+        $moi = ( (string) $_POST['sitetop_cn_bat'] === '1' ) ? 1 : 0;
+        $cu  = sitetop_cn_nguon_bat() ? 1 : 0;
+        update_option( 'sitetop_cn_bat', $moi, false );
+        if ( $moi !== $cu ) {
+            sitetop_cn_log( ( $moi ? 'Bật' : 'TẮT' ) . ' gửi camp sang ' . sitetop_cn_ten_doi_tac() );
+            if ( $moi ) sitetop_cn_nguon_bao_doi( 'bat_gui' );
+            else {   // vừa tắt: nguon_bao_doi im khi OFF → báo thẳng để bên kia tạm dừng ngay, không chờ cron
+                sitetop_cn_hau_ky( function () { sitetop_cn_goi( 'dong-bo', array( 'ly_do' => 'tat_gui' ), false, 3 ); } );
             }
         }
-    } else {
-        if ( isset( $_POST['sitetop_cn_bat'] ) ) update_option( 'sitetop_cn_bat', ( (string) $_POST['sitetop_cn_bat'] === '1' ) ? 1 : 0, false );
     }
 }
 
 /** Nút "Đồng bộ ngay" / "Kiểm tra kết nối" dùng GET có nonce để không lẫn với form lưu. */
 add_action( 'admin_init', function () {
     if ( ! isset( $_GET['page'] ) || $_GET['page'] !== 'sitetop-settings' || ! current_user_can( 'manage_options' ) ) return;
-    if ( isset( $_GET['cn_dong_bo'] ) && wp_verify_nonce( (string) ( $_GET['_cnn'] ?? '' ), 'sitetop_cn_dong_bo' ) ) {
-        $r = sitetop_cn_la_pool() ? sitetop_cn_dong_bo( 'tay' ) : sitetop_cn_goi( 'ping', array( 'tu' => sitetop_cn_self_host() ) );
-        set_transient( 'sitetop_cn_thong_bao_' . get_current_user_id(), is_wp_error( $r ) ? 'Lỗi: ' . $r->get_error_message() : 'OK: ' . wp_json_encode( $r, JSON_UNESCAPED_UNICODE ), 60 );
-        wp_safe_redirect( remove_query_arg( array( 'cn_dong_bo', '_cnn' ) ) ); exit;
+    foreach ( array( 'cn_dong_bo' => 'dong_bo', 'cn_ping' => 'ping' ) as $tham => $viec ) {
+        if ( isset( $_GET[ $tham ] ) && wp_verify_nonce( (string) ( $_GET['_cnn'] ?? '' ), 'sitetop_cn_dong_bo' ) ) {
+            $r = $viec === 'dong_bo' ? sitetop_cn_dong_bo( 'tay' ) : sitetop_cn_goi( 'ping', array( 'tu' => sitetop_cn_self_host() ) );
+            set_transient( 'sitetop_cn_thong_bao_' . get_current_user_id(), is_wp_error( $r ) ? 'Lỗi: ' . $r->get_error_message() : 'OK: ' . wp_json_encode( $r, JSON_UNESCAPED_UNICODE ), 60 );
+            wp_safe_redirect( remove_query_arg( array( 'cn_dong_bo', 'cn_ping', '_cnn' ) ) ); exit;
+        }
     }
 } );
 
 function sitetop_cn_in_cai_dat() {
     if ( ! current_user_can( 'manage_options' ) ) return;
-    $pool = sitetop_cn_la_pool();
+    $dt   = sitetop_cn_ten_doi_tac();     // '.net' hoặc '.one'
+    $minh = sitetop_cn_ten_minh();
     $tb   = get_transient( 'sitetop_cn_thong_bao_' . get_current_user_id() );
     if ( $tb ) delete_transient( 'sitetop_cn_thong_bao_' . get_current_user_id() );
     $lc   = get_option( 'sitetop_cn_lan_cuoi', array() );
     $nk   = array_reverse( (array) get_option( 'sitetop_cn_nhat_ky', array() ) );
-    $url_dong_bo = wp_nonce_url( add_query_arg( array( 'page' => 'sitetop-settings', 'cn_dong_bo' => 1 ), admin_url( 'admin.php' ) ), 'sitetop_cn_dong_bo', '_cnn' );
+    $goc  = add_query_arg( array( 'page' => 'sitetop-settings' ), admin_url( 'admin.php' ) );
+    $url_dong_bo = wp_nonce_url( add_query_arg( 'cn_dong_bo', 1, $goc ), 'sitetop_cn_dong_bo', '_cnn' );
+    $url_ping    = wp_nonce_url( add_query_arg( 'cn_ping', 1, $goc ), 'sitetop_cn_dong_bo', '_cnn' );
+    $fed_ten  = 'nguon_' . sitetop_cn_host_slug();
+    $pool_ten = 'pool_' . sitetop_cn_host_slug();
     ?>
 <div class="ln-section" id="cau-noi" style="border-left:4px solid #2F6FEB">
-    <h2><?php echo $pool ? 'Nhận nhiệm vụ từ sitetop.net' : 'Cho sitetop.one nhận chiến dịch'; ?>
-        <span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;margin-left:6px;background:#EEF2F7;color:#334155">cầu nối</span></h2>
+    <h2>Cầu nối <?php echo esc_html( $minh ); ?> ⇄ <?php echo esc_html( $dt ); ?>
+        <span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;margin-left:6px;background:#EEF2F7;color:#334155">hai chiều</span></h2>
     <?php if ( $tb ) : ?><div class="notice notice-info inline" style="margin:0 0 12px"><p><?php echo esc_html( $tb ); ?></p></div><?php endif; ?>
-    <p style="font-size:12px;color:#787c82;margin-bottom:14px">
-        <?php if ( $pool ) : ?>
-        ON: camp đang chạy bên .net (được đánh dấu "cho phép nhận nguồn") tự đồng bộ sang đây mỗi 5 phút, chạy dưới tài khoản khách hàng liên kết
-        <b>nguon_sitetop_net</b> — nạp tiền cho tài khoản này ở tab Nạp tiền để camp được phân phối (sổ nội bộ). User làm nhiệm vụ, nhận thưởng theo đúng cơ chế .one;
-        mã do widget .net cấp và được xác minh với .net trước khi trả thưởng. OFF: mọi camp .net tạm dừng ngay, camp nội bộ không đổi.
-        <?php else : ?>
-        Chỉ camp ĐANG CHẠY có bật "Cho phép sitetop.one nhận camp này" (sửa camp ở tab Chiến dịch) mới được gửi sang .one. Lượt từ .one hiện ở tab Lượt truy cập
-        dưới user <b>pool_sitetop_one</b>; khách hàng .net vẫn bị trừ tiền theo luật .net, tài khoản pool không nhận thưởng.
-        <?php endif; ?>
-    </p>
     <div class="ln-grid">
-        <?php if ( $pool ) : ?>
-        <div class="ln-field"><label>Nhận nhiệm vụ từ .net</label>
-            <select name="sitetop_cn_nhan"><option value="0" <?php selected( sitetop_cn_nhan(), false ); ?>>OFF — tạm dừng mọi camp .net</option><option value="1" <?php selected( sitetop_cn_nhan(), true ); ?>>ON — đồng bộ & phục vụ camp .net</option></select></div>
-        <?php else : ?>
-        <div class="ln-field"><label>Cho .one nhận camp</label>
-            <select name="sitetop_cn_bat"><option value="1" <?php selected( sitetop_cn_nguon_bat(), true ); ?>>ON</option><option value="0" <?php selected( sitetop_cn_nguon_bat(), false ); ?>>OFF — không gửi camp, không nhận phiên</option></select></div>
-        <?php endif; ?>
-        <div class="ln-field"><label>URL site <?php echo $pool ? 'nguồn (.net)' : 'pool (.one)'; ?></label>
-            <input type="text" name="sitetop_cn_doi_tac_url" value="<?php echo esc_attr( get_option( 'sitetop_cn_doi_tac_url', '' ) ); ?>" placeholder="<?php echo $pool ? 'https://sitetop.net' : 'https://sitetop.one'; ?>"></div>
+        <div class="ln-field"><label>URL site <?php echo esc_html( $dt ); ?></label>
+            <input type="text" name="sitetop_cn_doi_tac_url" value="<?php echo esc_attr( get_option( 'sitetop_cn_doi_tac_url', '' ) ); ?>" placeholder="<?php echo esc_attr( sitetop_cn_doi_tac_url() ); ?>"></div>
         <div class="ln-field"><label>Khoá bí mật (GIỐNG HỆT ở hai site)</label>
             <input type="password" name="sitetop_cn_secret" id="sitetop_cn_secret" value="<?php echo esc_attr( sitetop_cn_secret() ); ?>" autocomplete="new-password" placeholder="16–128 ký tự chữ/số">
             <div class="unit"><a href="#" onclick="var a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789',s='',r=new Uint32Array(48);crypto.getRandomValues(r);for(var i=0;i<48;i++)s+=a[r[i]%a.length];var o=document.getElementById('sitetop_cn_secret');o.type='text';o.value=s;return false;">Tạo khoá ngẫu nhiên</a> rồi dán sang site kia, bấm Lưu ở cả hai.</div></div>
     </div>
-    <p style="margin:12px 0 0;font-size:12px">
-        <a class="button button-small" href="<?php echo esc_url( $url_dong_bo ); ?>"><?php echo $pool ? 'Đồng bộ ngay' : 'Kiểm tra kết nối'; ?></a>
-        <?php if ( $pool && ! empty( $lc ) ) : ?>
+
+    <h3 style="margin:18px 0 6px;font-size:14px">① Nhận nhiệm vụ từ <?php echo esc_html( $dt ); ?></h3>
+    <p style="font-size:12px;color:#787c82;margin:0 0 8px">
+        ON: camp đang chạy bên <?php echo esc_html( $dt ); ?> (được bật "Cho phép sitetop<?php echo esc_html( $minh ); ?> nhận camp này") tự đồng bộ sang đây mỗi 5 phút, chạy dưới tài khoản khách hàng liên kết
+        <b><?php echo esc_html( $fed_ten ); ?></b> — nạp tiền cho tài khoản này ở tab Nạp tiền để camp được phân phối (sổ nội bộ). User làm nhiệm vụ, nhận thưởng theo đúng cơ chế <?php echo esc_html( $minh ); ?>;
+        mã do widget <?php echo esc_html( $dt ); ?> cấp và được xác minh với <?php echo esc_html( $dt ); ?> trước khi trả thưởng. OFF: mọi camp <?php echo esc_html( $dt ); ?> tạm dừng ngay, camp nội bộ không đổi.</p>
+    <div class="ln-grid">
+        <div class="ln-field"><label>Nhận nhiệm vụ từ <?php echo esc_html( $dt ); ?></label>
+            <select name="sitetop_cn_nhan"><option value="0" <?php selected( sitetop_cn_nhan(), false ); ?>>OFF — tạm dừng mọi camp <?php echo esc_html( $dt ); ?></option><option value="1" <?php selected( sitetop_cn_nhan(), true ); ?>>ON — đồng bộ & phục vụ camp <?php echo esc_html( $dt ); ?></option></select></div>
+    </div>
+    <p style="margin:8px 0 0;font-size:12px">
+        <a class="button button-small" href="<?php echo esc_url( $url_dong_bo ); ?>">Đồng bộ ngay</a>
+        <?php if ( ! empty( $lc ) ) : ?>
             &nbsp; Lần cuối: <b><?php echo esc_html( $lc['gio'] ?? '' ); ?></b> (<?php echo esc_html( $lc['ly_do'] ?? '' ); ?>) —
             <?php if ( ( $lc['ket_qua'] ?? '' ) === 'ok' ) : ?>
                 <?php echo (int) ( $lc['so_camp'] ?? 0 ); ?> camp đang nhận, <?php echo (int) ( $lc['tao'] ?? 0 ); ?> tạo, <?php echo (int) ( $lc['sua'] ?? 0 ); ?> cập nhật, <?php echo (int) ( $lc['tam_dung'] ?? 0 ); ?> tạm dừng
             <?php else : ?>
-                <span style="color:#b32d2e"><?php echo esc_html( $lc['ket_qua'] === 'off' ? 'công tắc OFF' : ( $lc['loi'] ?? 'lỗi' ) ); ?></span>
+                <span style="color:#b32d2e"><?php echo esc_html( ( $lc['ket_qua'] ?? '' ) === 'off' ? 'công tắc OFF' : ( $lc['loi'] ?? 'lỗi' ) ); ?></span>
             <?php endif; ?>
         <?php endif; ?>
     </p>
+
+    <h3 style="margin:18px 0 6px;font-size:14px">② Gửi camp của <?php echo esc_html( $minh ); ?> sang <?php echo esc_html( $dt ); ?></h3>
+    <p style="font-size:12px;color:#787c82;margin:0 0 8px">
+        Chỉ camp ĐANG CHẠY có bật "Cho phép sitetop<?php echo esc_html( $dt ); ?> nhận camp này" (sửa camp ở tab Chiến dịch) mới được gửi sang <?php echo esc_html( $dt ); ?>
+        (bên <?php echo esc_html( $dt ); ?> cũng phải bật ① của họ). Lượt từ <?php echo esc_html( $dt ); ?> hiện dưới user <b><?php echo esc_html( $pool_ten ); ?></b>;
+        khách hàng <?php echo esc_html( $minh ); ?> vẫn bị trừ tiền theo luật <?php echo esc_html( $minh ); ?>, tài khoản pool không nhận thưởng. Camp nhận từ <?php echo esc_html( $dt ); ?> không bao giờ bị gửi ngược lại.</p>
+    <div class="ln-grid">
+        <div class="ln-field"><label>Gửi camp sang <?php echo esc_html( $dt ); ?></label>
+            <select name="sitetop_cn_bat"><option value="1" <?php selected( sitetop_cn_nguon_bat(), true ); ?>>ON</option><option value="0" <?php selected( sitetop_cn_nguon_bat(), false ); ?>>OFF — không gửi camp, không nhận phiên</option></select></div>
+    </div>
+    <p style="margin:8px 0 0;font-size:12px"><a class="button button-small" href="<?php echo esc_url( $url_ping ); ?>">Kiểm tra kết nối</a></p>
+
     <?php if ( $nk ) : ?>
-    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:#50575e">Nhật ký cầu nối (<?php echo count( $nk ); ?> dòng gần nhất)</summary>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:#50575e">Nhật ký cầu nối (<?php echo count( $nk ); ?> dòng gần nhất)</summary>
         <pre style="font-size:11px;line-height:1.5;background:#F8FAFB;padding:10px;border-radius:6px;max-height:220px;overflow:auto;margin:6px 0 0"><?php echo esc_html( implode( "\n", array_slice( $nk, 0, 50 ) ) ); ?></pre></details>
     <?php endif; ?>
 </div>

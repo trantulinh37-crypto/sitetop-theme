@@ -305,6 +305,12 @@ if ( $_sl_pool > 0 ) {
         $_sl_pool ) ) as $_r ) $_ca_tong_tu_one[ (int) $_r->campaign_id ] = (int) $_r->n;
 }
 foreach ( $rows as $row ) $row->tong_tu_one = $_ca_tong_tu_one[ (int) $row->id ] ?? 0;
+/* Camp gương NHẬN từ .one (cầu nối hai chiều 02/12/2026): tổng .net đã làm cho camp đó — cùng công thức với .one. */
+$_cn_tong_pool = array();
+if ( function_exists( 'sitetop_cn_la_camp_nguon' ) ) {
+    $_cn_ids = array(); foreach ( $rows as $_r0 ) if ( sitetop_cn_la_camp_nguon( $_r0 ) ) $_cn_ids[] = (int) $_r0->id;
+    if ( $_cn_ids ) foreach ( (array) $wpdb->get_results( "SELECT campaign_id, COUNT(*) AS n FROM {$prefix}shortlink_visits WHERE campaign_id IN (" . implode( ',', $_cn_ids ) . ") AND (step='verified' OR customer_paid=1) GROUP BY campaign_id" ) as $_r1 ) $_cn_tong_pool[ (int) $_r1->campaign_id ] = (int) $_r1->n;
+}
 $wpdb->suppress_errors(false);
 
 $total_pages = ceil(max(1,$total) / $per_page);
@@ -609,6 +615,13 @@ function campBulkXacNhan(){
     $traffic_bg = ['1step'=>'#e7f3ff','2step'=>'#fff8e1','nocode'=>'#fef3e2'];
     $domain = parse_url(sitetop_them_scheme($row->target_url ?? ''), PHP_URL_HOST);
     $completed = intval($row->completed);
+    /* Camp gương nhận từ .one (02/12/2026): hiện ĐÚNG số của .one — tổng hôm nay / hạn gốc, completed của .one; phần .net tự làm trong tooltip. */
+    $_cn = function_exists('sitetop_cn_so_lieu_hien_thi') ? sitetop_cn_so_lieu_hien_thi((int)$row->id, (int)($row->today_views ?? 0), $completed) : null;
+    if ($_cn) {
+        $_cn_tip = 'Số của sitetop.one: ' . $_cn['noi_bo'] . ' nội bộ + ' . $_cn['pool'] . ' từ .net' . ($_cn['gio'] ? ' · đồng bộ ' . substr($_cn['gio'], 11, 5) : '');
+        $_cn_pool_tong = $_cn_tong_pool[(int)$row->id] ?? $completed;
+        $row->today_views = $_cn['hom_nay']; $row->daily_traffic = $_cn['daily']; $completed = $_cn['completed'];
+    }
     $spent = $completed * floatval($row->price_per_view);
     $tt = $row->traffic_type ?? '1step';
 ?>
@@ -629,7 +642,13 @@ function campBulkXacNhan(){
         <a href="<?php echo esc_url($row->target_url); ?>" target="_blank" title="<?php echo esc_attr($domain); ?>" style="font-size:11px;color:#787c82"><?php echo esc_html($domain); ?></a>
     </td>
     <td class="col-daily">
-        <div style="font-weight:600"><span class="so-hn" style="color:#dba617"><?php echo intval($row->today_views ?? 0); ?></span>/<span class="so-ngay"><?php echo intval($row->daily_traffic ?? 10); ?></span></div>
+        <?php if (!empty($_cn) && !empty($_cn['rieng'])) : /* camp nhận từ .one có HẠN RIÊNG: số to = phần .net tự làm / hạn riêng */ ?>
+        <div style="font-weight:600" title="<?php echo esc_attr($_cn_tip); ?>"><span style="color:#dba617"><?php echo (int)$_cn['pool']; ?></span>/<?php echo (int)$_cn['hieu_luc']; ?> <small style="color:#2271b1;font-weight:600">riêng</small></div>
+        <div style="font-size:10px;color:#787c82;white-space:nowrap">.one <b><?php echo (int)$_cn['hom_nay']; ?></b>/<?php echo (int)$_cn['daily']; ?> · nội bộ <b><?php echo (int)$_cn['noi_bo']; ?></b></div>
+        <?php else : ?>
+        <div style="font-weight:600"<?php if (!empty($_cn)) echo ' title="' . esc_attr($_cn_tip) . '"'; ?>><span class="so-hn" style="color:#dba617"><?php echo intval($row->today_views ?? 0); ?></span>/<span class="so-ngay"><?php echo intval($row->daily_traffic ?? 10); ?></span><?php if (!empty($_cn)) echo ' <small style="color:#2271b1;font-weight:600">.one</small>'; ?></div>
+        <?php if (!empty($_cn)) : ?><div style="font-size:10px;color:#787c82;white-space:nowrap">.net <b><?php echo (int)$_cn['pool']; ?></b> · .one <b><?php echo (int)$_cn['noi_bo']; ?></b></div><?php endif; ?>
+        <?php endif; ?>
         <?php if ( ! empty( $row->cho_phep_nguon ) && $_sl_pool > 0 ) : $_hr_one = function_exists( 'sitetop_cn_han_rieng_pool_cua' ) ? sitetop_cn_han_rieng_pool_cua( (int) $row->id ) : 0; /* hạn riêng .one (13/10/2026) */ ?><div style="font-size:10px;color:#787c82;white-space:nowrap">từ .one <b><?php echo (int) ( $row->today_tu_one ?? 0 ); ?></b><?php if ( $_hr_one > 0 ) echo '/' . (int) $_hr_one . ' <span style="color:#2271b1;font-weight:600">riêng</span>'; ?> · nội bộ <b><?php echo max( 0, (int) ( $row->today_views ?? 0 ) - (int) ( $row->today_tu_one ?? 0 ) ); ?></b></div><?php endif; ?>
         <div><button type="button" class="button button-small" style="margin-top:3px;padding:0 6px;min-height:20px;height:20px;line-height:18px;font-size:10px" onclick="admSuaHomNay(<?php echo (int) $row->id; ?>)" title="Sửa view đã chạy HÔM NAY — tính luôn vào Đã chạy, tiền khách và hạn mức ngày">Sửa</button></div>
     </td>
@@ -638,6 +657,7 @@ function campBulkXacNhan(){
         <small class="tien-chay" style="color:#787c82"><?php echo sitetop_format_money($spent); ?></small>
         <div><button type="button" class="button button-small" style="margin-top:3px;padding:0 6px;min-height:20px;height:20px;line-height:18px;font-size:10px" onclick="admSuaChay(<?php echo (int) $row->id; ?>)" title="Sửa Đã chạy — khách tự đồng bộ Tổng views / Số dư / Đã chi theo phần chênh">Sửa</button></div>
         <?php if ( ! empty( $row->cho_phep_nguon ) && $_sl_pool > 0 ) : ?><div style="font-size:10px;color:#787c82;white-space:nowrap">từ .one <b><?php echo number_format( (int) ( $row->tong_tu_one ?? 0 ) ); ?></b></div><?php endif; ?>
+        <?php if (!empty($_cn)) : ?><div style="font-size:10px;color:#787c82;white-space:nowrap">.net đã chạy <b><?php echo number_format((int)$_cn_pool_tong); ?></b></div><?php endif; ?>
     </td>
     <td class="col-tt">
         <?php
@@ -1048,7 +1068,7 @@ function openAdminEditCamp(id) {
         document.getElementById('admEditKw').value = c.keyword||'';
         document.getElementById('admEditKwGoTay').checked = String(c.kw_bat_go_tay || '0') === '1';
         document.getElementById('admEditKhongCd').checked = String(c.khong_doi_cd || '0') === '1';
-        var _cpn = document.getElementById('admEditChoPhepNguon'); if (_cpn) _cpn.checked = String(c.cho_phep_nguon || '0') === '1';
+        var _cpn = document.getElementById('admEditChoPhepNguon'); if (_cpn) { _cpn.checked = String(c.cho_phep_nguon || '0') === '1'; document.getElementById('admEditChoPhepNguonWrap').style.display = c.la_guong ? 'none' : ''; }
         document.getElementById('admEditDaily').value = c.daily_traffic||10;
         var adl=document.getElementById('admEditDestList');
         if(adl){
@@ -1170,7 +1190,7 @@ document.getElementById('admEditCampForm').addEventListener('submit', function(e
     if (_admEditTaskType !== 'traffic_direct') fd.append('keyword', document.getElementById('admEditKw').value);
     if (_admEditTaskType === 'keyword_search' || _admEditTaskType === 'traffic_direct') fd.append('kw_bat_go_tay', document.getElementById('admEditKwGoTay').checked ? '1' : '0');
     fd.append('khong_doi_cd', document.getElementById('admEditKhongCd').checked ? '1' : '0');
-    if (document.getElementById('admEditChoPhepNguon')) fd.append('cho_phep_nguon', document.getElementById('admEditChoPhepNguon').checked ? '1' : '0');
+    if (document.getElementById('admEditChoPhepNguon') && document.getElementById('admEditChoPhepNguonWrap').style.display !== 'none') fd.append('cho_phep_nguon', document.getElementById('admEditChoPhepNguon').checked ? '1' : '0');
     admDestValues('admEditDestList').forEach(function(u){ fd.append('destination_urls[]', u); });
     fd.append('daily_traffic', document.getElementById('admEditDaily').value);
     fd.append('traffic_type', document.getElementById('admEditTT').value);

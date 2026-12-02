@@ -525,7 +525,7 @@ assert_true( $__cn_k1 !== false && $__cn_k2 !== false && $__cn_k3 !== false && $
 assert_true( strpos( $__cn_vp, 'if ( is_wp_error( $cn_kq ) ) return $cn_kq;' ) !== false, 'Moc 3: nguon lac → tra loi ngay, khong tra thuong' );
 $__cn_cap = __cn_doan( $__cn_vp, "\$captcha_ok      = (bool) get_transient( 'sitetop_captcha_ok_'", "'captcha_unverified'" );
 assert_true( strpos( $__cn_cap, "get_transient( 'sitetop_cn_ma_' . \$session_id )" ) !== false && strpos( $__cn_cap, 'sitetop_cn_la_luot_pool( $visit )' ) !== false, 'Moc 4a: cong captcha widget mien cho ma-do-nguon-cap (pool) va luot guong (nguon)' );
-$__cn_k4 = strpos( $__cn_vp, "\$skip_reasons[] = 'pool_sitetop_one';" ); $__cn_k5 = strpos( $__cn_vp, "\$wpdb->query( 'START TRANSACTION' );" );
+$__cn_k4 = strpos( $__cn_vp, "\$skip_reasons[] = function_exists( 'sitetop_cn_host_slug' ) ? 'pool_' . sitetop_cn_host_slug()" ); $__cn_k5 = strpos( $__cn_vp, "\$wpdb->query( 'START TRANSACTION' );" );
 assert_true( $__cn_k4 !== false && $__cn_k5 !== false && $__cn_k4 < $__cn_k5, 'Moc 4b: luot guong tren nguon → khong thuong tai khoan pool, dat TRUOC transaction' );
 $__cn_cr = __cn_doan( $__cn_sa, 'function sitetop_ajax_check_code_ready(', 'wp_send_json_success' );
 $__cn_m1 = strpos( $__cn_cr, 'sitetop_cn_hoi_co_ma( $sid )' ); $__cn_m2 = strpos( $__cn_cr, "\$ready = get_transient('sitetop_widget_code_ready_'" );
