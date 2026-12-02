@@ -49,6 +49,41 @@ function sitetop_permanent_delete_customer( $customer_id ) {
     update_user_meta($customer_id, 'sitetop_customer_deleted', 1);
     update_user_meta($customer_id, 'sitetop_customer_deleted_at', $now);
 
+    sitetop_giai_phong_khach_da_xoa( $customer_id );
+
+    return true;
+}
+
+/**
+ * TRẢ LẠI tên đăng nhập + email + số điện thoại của khách đã xoá (02/12/2026).
+ * Chủ site: "đã xoá hẳn rồi nhưng không cho đăng ký lại email và tên đăng nhập, báo đã tồn tại".
+ * Xoá khách là xoá MỀM (giữ dòng user cho sổ tiền) nên 4 chốt chặn trùng ở page-register.php
+ * (username_exists, email_exists, meta sitetop_email_normalized, meta phone_normalized) vẫn vướng.
+ * Đổi tên dòng cũ thành <login>__xoa<ID> / xoa<ID>.<login>@xoa.invalid, cất bản gốc vào meta
+ * sitetop_xoa_goc, bỏ 2 meta chuẩn hoá, huỷ mọi phiên đăng nhập. Sổ tiền theo customer_id nên không đổi.
+ * Gọi lại nhiều lần an toàn (đã đổi rồi thì thôi).
+ */
+function sitetop_giai_phong_khach_da_xoa( $customer_id ) {
+    global $wpdb;
+    $customer_id = (int) $customer_id;
+    $u = get_userdata( $customer_id );
+    if ( ! $u || user_can( $u, 'manage_options' ) ) return false;
+    if ( get_user_meta( $customer_id, 'sitetop_xoa_goc', true ) ) return false;
+    update_user_meta( $customer_id, 'sitetop_xoa_goc', array(
+        'login' => $u->user_login,
+        'email' => $u->user_email,
+        'email_normalized' => get_user_meta( $customer_id, 'sitetop_email_normalized', true ),
+        'phone_normalized' => get_user_meta( $customer_id, 'phone_normalized', true ),
+        'luc'   => sitetop_current_time(),
+    ) );
+    $goc   = preg_replace( '/[^a-z0-9_.-]/', '', strtolower( $u->user_login ) );
+    $login = substr( $goc, 0, 40 ) . '__xoa' . $customer_id;
+    $email = 'xoa' . $customer_id . '.' . substr( $goc !== '' ? $goc : 'u', 0, 40 ) . '@xoa.invalid';
+    $wpdb->update( $wpdb->users, array( 'user_login' => $login, 'user_email' => $email ), array( 'ID' => $customer_id ) );
+    delete_user_meta( $customer_id, 'sitetop_email_normalized' );
+    delete_user_meta( $customer_id, 'phone_normalized' );
+    clean_user_cache( $u );
+    if ( class_exists( 'WP_Session_Tokens' ) ) WP_Session_Tokens::get_instance( $customer_id )->destroy_all();
     return true;
 }
 
