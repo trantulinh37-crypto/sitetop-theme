@@ -80,11 +80,11 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
 .xm-f{gap:10px;flex-wrap:wrap}
 .xm-f{container-type:inline-size}
 /* MỘT DÒNG mọi cỡ màn (chủ site 02/12/2026): chữ co theo bề rộng khung (cqw), tối đa 13.5px; bỏ "Hỗ trợ 24/7". */
-.xm-f a.xm-tg-ht{display:flex;align-items:center;gap:8px;width:100%;font-size:min(13.5px,calc((100cqw - 40px) / 23.9));font-weight:600;color:#1c7ed6;line-height:1.35;white-space:nowrap}
+.xm-f a.xm-tg-ht{display:flex;align-items:center;gap:8px;width:100%;font-size:min(13.5px,calc((100cqw - 40px) / 24.7));font-weight:600;color:#1c7ed6;line-height:1.35;white-space:nowrap}
 .xm-f a.xm-tg-ht:hover .xm-tg-txt{text-decoration:underline}
 .xm-tg-ic{width:30px;height:30px;flex:none;display:block;border-radius:8px;box-shadow:0 2px 6px rgba(34,158,217,.35)}
 .xm-f .xm-tg-txt{color:inherit}
-@media(max-width:560px){.xm-f a.xm-tg-ht{gap:7px;font-size:min(13.5px,calc((100cqw - 34px) / 23.9))}.xm-tg-ic{width:26px;height:26px;border-radius:7px}}
+@media(max-width:560px){.xm-f a.xm-tg-ht{gap:7px;font-size:min(13.5px,calc((100cqw - 34px) / 24.7))}.xm-tg-ic{width:26px;height:26px;border-radius:7px}}
 .xm-out{text-align:center;margin-top:16px;font-size:13.5px}
 .xm-out a{color:#c6d2e4;text-decoration:none}
 .xm-out a:hover{color:#fff}
@@ -177,7 +177,7 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
         <?php /* 02/12/2026 chủ site: "Hỗ trợ" → icon Telegram + lời nhắc gửi tin để được duyệt nguồn nhanh. SVG vẽ tay (không emoji — wp-emoji phóng to). */ ?>
         <a class="xm-tg-ht" href="https://t.me/<?php echo esc_attr( $xm_tg ); ?>" target="_blank" rel="noopener">
             <svg class="xm-tg-ic" viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="xmTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2AABEE"/><stop offset="1" stop-color="#229ED9"/></linearGradient></defs><rect width="240" height="240" rx="58" fill="url(#xmTgG)"/><path fill="#fff" d="M54.3 118.8c35-15.2 58.3-25.3 70-30.2 33.3-13.9 40.3-16.3 44.8-16.4 1 0 3.2.2 4.7 1.4 1.2 1 1.5 2.3 1.7 3.3s.4 3.1.2 4.7c-1.8 19-9.6 65.1-13.6 86.3-1.7 9-5 12-8.2 12.3-7 .6-12.3-4.6-19-9-10.6-6.9-16.5-11.2-26.8-18-11.9-7.8-4.2-12.1 2.6-19.1 1.8-1.8 32.5-29.8 33.1-32.3.1-.3.1-1.5-.6-2.1-.7-.6-1.7-.4-2.5-.2-1.1.2-17.9 11.4-50.6 33.5-4.8 3.3-9.1 4.9-13 4.8-4.3-.1-12.5-2.4-18.7-4.4-7.5-2.4-13.5-3.7-13-7.9.3-2.2 3.3-4.4 8.9-6.7z"/></svg>
-            <span class="xm-tg-txt">Gửi email tin nhắn để duyệt nguồn nhanh chóng!</span>
+            <span class="xm-tg-txt">Gửi email cho admin để duyệt nguồn nhanh chóng!</span>
         </a>
     </div>
 </div>
