@@ -15,3 +15,8 @@ assert_true( preg_match( "#localStorage\\.getItem\\('tno?_kcd'\\)===savedSession
 assert_true( strpos( $__k, 'if(_s2KhongCD){ setTimeout(function(){ try{ if(!_s2Chay) btn.onclick(); }catch(e){} },400); }' ) !== false, 'ON: buoc 2 tu chay 15 giay' );
 assert_true( strpos( $__ks, "} elseif ( \$_vang && ! \$_kcd_buoc2 ) {" ) !== false
           && strpos( $__ks, "( \$visit->traffic_type ?? '' ) === '2step' && \$_tr0 >= \$_req0" ) !== false, 'ON + 2 buoc + da du gio buoc 1: khong dem lai buoc 1; con lai giu chot' );
+
+// 02/12/2026: ẩn/hiện tab ở trang bước 2 không được dựng lại đồng hồ bước 1 (lỗi "click nội bộ lại đếm 70")
+assert_true( strpos( $__k, "function _pauseCountdown(reason){" ) !== false && strpos( $__k, "if(state.step2Mode||!state.countdownStarted)return;\n    if(_cdPaused)return;" ) !== false, 'Dung dong ho buoc 1: bo qua o trang buoc 2 / chua bam chay' );
+assert_true( strpos( $__k, "if(state.step2Mode||!state.countdownStarted)return;   // 02/12/2026: xem _pauseCountdown" ) !== false, 'Tiep tuc dong ho buoc 1: bo qua o trang buoc 2 / chua bam chay' );
+assert_true( strpos( $__k, "if(_s2KhongCD&&document.hidden)return;" ) !== false, 'ON: 15 giay buoc 2 dung khi an tab' );

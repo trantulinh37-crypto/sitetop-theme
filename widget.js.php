@@ -1389,6 +1389,10 @@ function _checkMouseIdle(){
     }
 }
 function _pauseCountdown(reason){
+    /* 02/12/2026: chỉ đồng hồ BƯỚC 1 ĐÃ CHẠY mới có gì để dừng. Trước đây trang bước 2 (hoặc bước 1 chưa bấm)
+       ẩn tab là _cdPaused bật, hiện lại là _resumeCountdown dựng đồng hồ bước 1 với số mặc định (70) và ghi
+       đè lên số 15 giây của bước 2 — chủ site thấy "click link nội bộ lại đếm 70". */
+    if(state.step2Mode||!state.countdownStarted)return;
     if(_cdPaused)return;
     _cdPaused=true;
     if(timers.countdown){clearInterval(timers.countdown);timers.countdown=null;}
@@ -1398,6 +1402,7 @@ function _pauseCountdown(reason){
     _bhShowIdle();
 }
 function _resumeCountdown(){
+    if(state.step2Mode||!state.countdownStarted)return;   // 02/12/2026: xem _pauseCountdown
     if(_bh.gate)return;              // đang chờ user qua chốt → chỉ _bhPass mới được resume
     if(!_cdPaused||state.remaining<=0)return;
     if(_bh.idle){_bh.idle=false;_bhHide();}
@@ -2404,6 +2409,8 @@ function initStep2Return(savedSession,nguon){
         var sec=15;
         var cdEl=document.getElementById('tn-cd');
         var t=setInterval(function(){
+            // 02/12/2026: camp "Không yêu cầu chuyển động" — rời web / ẩn tab thì 15 giây cũng DỪNG, quay lại chạy tiếp.
+            if(_s2KhongCD&&document.hidden)return;
             sec--;
             if(sec>0){
                 if(cdEl)cdEl.textContent=sec;
