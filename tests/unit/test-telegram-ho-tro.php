@@ -22,4 +22,4 @@ assert_true( strpos( $__tg_cd, "'source_telegram'" ) !== false, 'O Telegram Ho t
 $__tg_u = (string) file_get_contents( $__tg_goc . '/page-unlock.php' );
 assert_true( strpos( $__tg_u, 'https://t.me/sitetopnet' ) === false && strpos( $__tg_u, 'sitetop_source_telegram()' ) !== false, 'Trang nhiem vu khong con ghi cung username' );
 $__tg_x = (string) file_get_contents( $__tg_goc . '/includes/trang-xac-minh.php' );
-assert_true( strpos( $__tg_x, 'https://t.me/<?php echo esc_attr( $xm_tg ); ?>" target="_blank" rel="noopener">Hỗ trợ</a>' ) !== false, 'Nut Ho tro trang xac minh lay tu o cai dat' );
+assert_true( strpos( $__tg_x, '<a class="xm-tg-ht" href="https://t.me/<?php echo esc_attr( $xm_tg ); ?>" target="_blank" rel="noopener">' ) !== false, 'Nut Ho tro trang xac minh lay tu o cai dat' );
