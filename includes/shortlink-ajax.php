@@ -1437,6 +1437,7 @@ function sitetop_ajax_change_keyword() {
         'sitetop_nguongia_',         'sitetop_reflech_',      'sitetop_tuagio_',
         'sitetop_nhipnhanh_',
         'sitetop_hv_',                // 29/11: mốc báo cáo hành vi (chốt hành vi sát lúc xin mã)
+        'sitetop_b1xong_',            // 02/12: dấu máy chủ đã xác nhận xong bước 1 (camp 2 bước)
             'sitetop_cn_ma_', 'sitetop_cn_hoi_',   // cầu nối .net ⇄ .one: marker mã-do-nguồn-cấp + throttle hỏi nguồn (phiên cũ không được kéo sang phiên mới)
 ) as $_khoa ) {
         delete_transient( $_khoa . $sid );
@@ -1765,6 +1766,11 @@ function sitetop_ajax_widget_start_timer() {
             'verify_code' => null,
             'code_shown_at' => null,
         ), array('session_id' => $sid, 'step' => 'target_visited'));
+        /* 02/12/2026 — DẤU "ĐÃ XONG BƯỚC 1" (máy chủ vừa tự kiểm đủ giờ trang thứ nhất ở trên). Trước đây kết quả
+           này không được nhớ: một cú start_timer thường sau đó (khách quay về trang có hướng dẫn…) đặt created_at
+           về hiện tại, mọi trang nội bộ tải SAU lần đầu đều bị coi là bước 1 — chủ site thấy "sang link nội bộ
+           lại đếm 38/70 giây thay vì 15". Xem verify_access (nhận bước 2) và nhánh !$is_step2 bên dưới. */
+        set_transient( 'sitetop_b1xong_' . $sid, 1, 2 * HOUR_IN_SECONDS );
     }
     /* HAI VIỆC KHÁC NHAU, ĐỪNG GỘP:
        (a) dấu "user ĐÃ bấm nút bắt đầu" — quyết định lượt có được TỰ CHẠY TIẾP khi
@@ -1783,7 +1789,7 @@ function sitetop_ajax_widget_start_timer() {
         return;
     }
 
-    if ( ! $is_step2 ) {
+    if ( ! $is_step2 && ! get_transient( 'sitetop_b1xong_' . $sid ) ) {   // 02/12: đã xong bước 1 thì không đặt lại giờ
         $wpdb->update("{$p}shortlink_visits", array(
             'created_at' => sitetop_current_time(),
             'verify_code' => null,
@@ -2072,6 +2078,14 @@ function sitetop_ajax_widget_verify_access() {
             $_troi2 = strtotime( sitetop_current_time() ) - strtotime( $visit->created_at );
             $step2_continue = ( $_troi2 >= $_req2 );
         }
+    }
+
+    /* 02/12/2026: máy chủ ĐÃ xác nhận xong bước 1 cho phiên này (dấu sitetop_b1xong_, đặt ở start_timer bước 2)
+       → mọi trang CÙNG tên miền đích đều là bước 2, kể cả lần tải thứ hai trở đi và trang đích ban đầu. */
+    if ( ! $step2_continue && ( $visit->traffic_type ?? '' ) === '2step' && ! empty( $visit->url_matched )
+         && get_transient( 'sitetop_b1xong_' . $visit->session_id )
+         && sitetop_host_of( $client_url ) === sitetop_host_of( $visit->target_url ?? '' ) ) {
+        $step2_continue = true;
     }
 
     /* BƯỚC 2 CHÉO TÊN MIỀN (.one 18/09/2026, sang .net cùng ngày) — Web A đủ 70s rồi
