@@ -2467,8 +2467,8 @@ function initStep2Return(savedSession,nguon){
         localStorage.removeItem('tn_link_clicked');
         localStorage.removeItem('tn_step2_from');
     }catch(e){}
-    // 02/12/2026: camp "Không yêu cầu chuyển động" — tự chạy 15 giây ngay, không chờ bấm (chỉ một lần, có chốt _s2Chay).
-    if(_s2KhongCD){ setTimeout(function(){ try{ if(!_s2Chay) btn.onclick(); }catch(e){} },400); }
+    /* 02/12/2026 (chủ site, chốt lại): sang link nội bộ CHƯA tính giờ — phải bấm nút CODE thì 15 giây mới chạy,
+       kể cả camp "Không yêu cầu chuyển động". (Bản tự chạy ngay khi mở trang đã bỏ.) */
     };
 
     var _s2Btn=document.getElementById('tn-btn');

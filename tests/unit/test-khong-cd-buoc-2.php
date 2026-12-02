@@ -12,7 +12,7 @@ assert_true( strpos( $__k, 'if(!_bh.finalShown&&state.remaining<=4&&state.remain
 assert_true( strpos( $__k, "state.khongCD=!!(d.data.khong_cd);   // 02/12/2026: nhận cờ TRƯỚC nhánh bước 2" ) !== false, 'Nhan co truoc nhanh buoc 2 (maychu)' );
 assert_true( preg_match( "#localStorage\\.setItem\\('tno?_kcd',state\\.sessionId\\)#", $__k ) === 1, 'Nho co theo phien cho trang buoc 2' );
 assert_true( preg_match( "#localStorage\\.getItem\\('tno?_kcd'\\)===savedSession\\) _s2KhongCD=true;#", $__k ) === 1, 'Trang buoc 2 doc co dung phien' );
-assert_true( strpos( $__k, 'if(_s2KhongCD){ setTimeout(function(){ try{ if(!_s2Chay) btn.onclick(); }catch(e){} },400); }' ) !== false, 'ON: buoc 2 tu chay 15 giay' );
+assert_true( strpos( $__k, 'btn.onclick(); }catch(e){} },400); }' ) === false, 'Buoc 2: KHONG tu chay — phai bam nut CODE moi dem 15 giay (chu site 02/12)' );
 assert_true( strpos( $__ks, "} elseif ( \$_vang && ! \$_kcd_buoc2 ) {" ) !== false
           && strpos( $__ks, "( \$visit->traffic_type ?? '' ) === '2step' && \$_tr0 >= \$_req0" ) !== false, 'ON + 2 buoc + da du gio buoc 1: khong dem lai buoc 1; con lai giu chot' );
 
