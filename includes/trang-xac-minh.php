@@ -42,6 +42,9 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
 .xm-card.cho .xm-step{background:var(--amb);color:var(--am);border-color:var(--amv)}
 .xm-b{padding:16px}
 /* Dải rate thưởng (06/10/2026): user thấy ngay mình sẽ nhận bao nhiêu — theo rate riêng nếu admin đã đặt. */
+.xm-acc{margin:0 0 12px;padding:8px 12px;background:#f5f8fd;border:1px solid var(--brd);border-left:3px solid var(--p);border-radius:10px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:1px}
+.xm-acc-l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#6b7280}
+.xm-acc-e{font-size:14px;color:var(--dark);word-break:break-all}
 .xm-rate{margin:0 0 14px;padding:10px 12px;background:#f3fbf7;border:1px solid #cfead9;border-left:3px solid #00A96E;border-radius:10px}
 .xm-rate-h{font-size:12px;font-weight:700;color:#065f46;letter-spacing:.3px;margin-bottom:7px}
 .xm-rate-h span{font-weight:500;color:#6b7280;letter-spacing:0}
@@ -107,6 +110,15 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
     </div>
 
     <div class="xm-b">
+    <?php
+    /* 02/12/2026 chủ site: hiện email của user để khi user chụp màn hình gửi qua Telegram, admin biết ngay là tài khoản nào. */
+    $xm_u = wp_get_current_user();
+    if ( $xm_u && $xm_u->ID ) : ?>
+        <div class="xm-acc">
+            <span class="xm-acc-l">Tài khoản</span>
+            <b class="xm-acc-e"><?php echo esc_html( $xm_u->user_email ); ?></b>
+        </div>
+    <?php endif; ?>
     <?php if ( ! empty( $xm_rate ) ) : ?>
         <div class="xm-rate">
             <?php
