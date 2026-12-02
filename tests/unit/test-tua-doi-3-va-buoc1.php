@@ -225,7 +225,7 @@ assert_true( strpos( $__t3_wid, 'function _mocGio(){' ) !== false,
     'Phai co moc gio rieng lay tu dong ho that cho chot "bo may"' );
 assert_true( strpos( $__t3_wid, '_lastMouseMove=Date.now()' ) === false,
     'SONG CON: chot "bo may" KHONG duoc so bang Date.now() — script tua lam no nhay vot' );
-assert_true( strpos( $__t3_wid, 'if(_mocGio()-_lastMouseMove>_mouseIdleLimit){_pauseCountdown' ) !== false,
+assert_true( strpos( $__t3_wid, '_mocGio()-_lastMouseMove>_mouseIdleLimit){_pauseCountdown' ) !== false,
     'Phep so cua chot "bo may" cung phai dung moc gio that' );
 assert_true( strpos( $__t3_wid, "timers.behavior=setInterval(function(){ _dhSoiVa(); bdata.time += _giayThat('bh'); },1000);" ) !== false,
     'Phai soi tua gio trong BO DEM HANH VI — no chay suot, khong bi tam dung theo countdown' );

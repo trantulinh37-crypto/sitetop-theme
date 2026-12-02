@@ -739,7 +739,8 @@ function sendVerifyAccess(unlockSession, unlockTime, unlockActive, campaignType,
                Cần chốt này vì cờ tn_link_clicked trong localStorage phụ thuộc việc bắt
                được cú click nên thỉnh thoảng trượt — trượt là rơi xuống đây và báo nhầm
                "sai URL" giữa lúc user đang làm đúng. */
-            if(d.data.step2_return&&!state.countdownStarted){
+            state.khongCD=!!(d.data.khong_cd);   // 02/12/2026: nhận cờ TRƯỚC nhánh bước 2 (nhánh này return sớm)
+        if(d.data.step2_return&&!state.countdownStarted){
                 try{ localStorage.setItem('tn_session_id',state.sessionId); }catch(e){}
                 initStep2Return(state.sessionId,'maychu');
                 return;
@@ -752,6 +753,9 @@ function sendVerifyAccess(unlockSession, unlockTime, unlockActive, campaignType,
                Bật thì tắt kịch bản chốt thao tác + chốt "bỏ máy"; đồng hồ, mã, bước 2, captcha,
                mọi thứ khác giữ nguyên. */
             state.khongCD=!!(d.data.khong_cd);
+            /* 02/12/2026: nhớ cờ theo phiên cho trang bước 2 — trang đó nhận ra bước 2 bằng localStorage và
+               KHÔNG hỏi lại máy chủ, nên không có cờ trong tay. */
+            try{ if(state.khongCD) localStorage.setItem('tn_kcd',state.sessionId); else localStorage.removeItem('tn_kcd'); }catch(e){}
 
             // Save session
             try{
@@ -1515,7 +1519,8 @@ function _startCountdownInterval(){
         // Cổng đọc-cuộn cũ đã bỏ: nó bắt cuộn xuống liên tục nên mâu thuẫn với chốt hành vi
         // (chốt bảo lên đầu trang, cổng cũ lại nhắc kéo xuống). Việc ép tương tác thật giờ do
         // 5 chốt đảm nhiệm. Ở đây chỉ giữ chống-bỏ-máy: không đụng gì quá lâu → tạm dừng.
-        if(_mocGio()-_lastMouseMove>_mouseIdleLimit){_pauseCountdown('mouse_idle');return;}
+        // 02/12/2026: camp "Không yêu cầu chuyển động" — còn ở trên trang là đồng hồ cứ chạy dù ngồi yên (rời trang/ẩn tab vẫn dừng).
+        if(!state.khongCD&&_mocGio()-_lastMouseMove>_mouseIdleLimit){_pauseCountdown('mouse_idle');return;}
         state.remaining -= _cdGiay;
         updateCountdownUI();
         _bhTick();
@@ -2363,6 +2368,12 @@ function listenForLinkClick(){
 // ================================================================
 function initStep2Return(savedSession,nguon){
     state.step2Mode=true;   // chan trackUrlMatch ghi de moc "toi trang dich"
+    /* 02/12/2026 — camp "Không yêu cầu chuyển động" (chủ site): mở link nội bộ là ĐỦ — tự chạy 15 giây,
+       hết giờ tự hiện mã, không bắt bấm nút, không popup. Cờ lấy từ máy chủ (nhánh maychu) hoặc nhớ từ
+       bước 1 theo đúng phiên (nhánh localStorage). Camp OFF: giữ nguyên phải bấm nút như cũ. */
+    var _s2KhongCD=!!state.khongCD;
+    try{ if(!_s2KhongCD&&localStorage.getItem('tn_kcd')===savedSession) _s2KhongCD=true; }catch(e){}
+    if(_s2KhongCD) state.khongCD=true;
     /* NHẬN PHIÊN NGAY (04/10/2026) — hàm này đang cầm sẵn session id mà bản cũ không đặt
        vào state. Thiếu nó thì mọi trục trặc nhỏ sau đây đều rơi xuống nhánh "chưa khớp
        phiên nào" của _stWidgetClick và báo sai "Vui lòng truy cập link nhiệm vụ" — đúng
@@ -2449,6 +2460,8 @@ function initStep2Return(savedSession,nguon){
         localStorage.removeItem('tn_link_clicked');
         localStorage.removeItem('tn_step2_from');
     }catch(e){}
+    // 02/12/2026: camp "Không yêu cầu chuyển động" — tự chạy 15 giây ngay, không chờ bấm (chỉ một lần, có chốt _s2Chay).
+    if(_s2KhongCD){ setTimeout(function(){ try{ if(!_s2Chay) btn.onclick(); }catch(e){} },400); }
     };
 
     var _s2Btn=document.getElementById('tn-btn');
