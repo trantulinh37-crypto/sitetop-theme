@@ -55,7 +55,7 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
 .xm-note svg{flex:none;margin-top:3px}
 .xm-lb{display:block;font-size:12.5px;font-weight:700;letter-spacing:.5px;color:#4b5563;margin-bottom:9px}
 .xm-lb i{color:var(--err);font-style:normal}
-.xm-ta{width:100%;min-height:140px;border:1.5px solid var(--p);border-radius:11px;padding:14px 15px;font:inherit;font-size:15px;line-height:1.75;resize:vertical;color:var(--dark)}
+.xm-ta{width:100%;min-height:200px;border:1.5px solid var(--p);border-radius:11px;padding:14px 15px;font:inherit;font-size:15px;line-height:1.75;resize:vertical;color:var(--dark)}
 .xm-ta:focus{outline:2px solid #cfe0f3;outline-offset:1px}
 .xm-hint{font-size:13px;color:#6b7280;margin:8px 2px 18px}
 .xm-btn{width:100%;border:0;border-radius:11px;background:var(--p);color:#fff;font-size:16px;font-weight:600;padding:16px;cursor:pointer}
@@ -129,7 +129,7 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
             <span>Để sử dụng hệ thống, bạn cần khai báo nguồn traffic. Nếu có nhiều nguồn, hãy xuống dòng để liệt kê từng nguồn.</span>
         </div>
         <label class="xm-lb" for="xmTa">NGUỒN VIEW / TRAFFIC <i>*</i></label>
-        <textarea id="xmTa" class="xm-ta" maxlength="2000" placeholder="VD:&#10;Facebook&#10;YouTube&#10;TikTok&#10;Website cá nhân"></textarea>
+        <textarea id="xmTa" class="xm-ta" maxlength="2000" placeholder="VD:&#10;YouTube → Link kênh&#10;TikTok → Link kênh&#10;Nguồn web → Link&#10;Nguồn nhóm → Link&#10;(Lưu ý hãy ghi chú cụ thể)"></textarea>
         <div class="xm-hint">Mỗi nguồn một dòng · Tối đa 2000 ký tự</div>
         <button type="button" class="xm-btn" id="xmBtn">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
