@@ -35,9 +35,9 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
 .xm-h{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--brd)}
 .xm-ic{flex:none;width:42px;height:42px;border-radius:11px;background:#eef3fb;color:var(--p);display:flex;align-items:center;justify-content:center}
 .xm-card.cho .xm-ic{background:var(--amb);color:var(--am)}
-.xm-ht{flex:1;min-width:0}
+.xm-ht{flex:1;min-width:0;container-type:inline-size}
 .xm-ht b{display:block;font-size:16px;line-height:1.3;color:var(--dark)}
-.xm-ht span{font-size:12.5px;color:#6b7280}
+.xm-ht span{display:block;font-size:min(12.5px,calc(100cqw / 20.4));color:#6b7280;white-space:nowrap}   /* 1 dòng mọi màn (02/12/2026): chữ co theo ô */
 .xm-step{flex:none;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:#eef3fb;color:var(--p);border:1px solid #d6e3f5;white-space:nowrap}
 .xm-card.cho .xm-step{background:var(--amb);color:var(--am);border-color:var(--amv)}
 .xm-b{padding:16px}
@@ -85,7 +85,7 @@ body{font-family:'Inter',-apple-system,"Segoe UI",Roboto,sans-serif;background:#
 .xm-out{text-align:center;margin-top:16px;font-size:13.5px}
 .xm-out a{color:#c6d2e4;text-decoration:none}
 .xm-out a:hover{color:#fff}
-@media(max-width:560px){.xm-h{padding:12px 14px;gap:10px}.xm-b{padding:14px}.xm-ic{width:38px;height:38px}.xm-ht b{font-size:15px}.xm-step{font-size:11px;padding:4px 9px}}
+@media(max-width:560px){.xm-h{padding:12px 12px;gap:8px}.xm-b{padding:14px}.xm-ic{width:32px;height:32px}.xm-ht b{font-size:15px}.xm-step{font-size:10.5px;padding:3px 7px}}
 </style>
 </head>
 <body>
