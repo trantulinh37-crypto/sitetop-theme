@@ -1808,7 +1808,7 @@ function sitetop_ajax_widget_start_timer() {
            này không được nhớ: một cú start_timer thường sau đó (khách quay về trang có hướng dẫn…) đặt created_at
            về hiện tại, mọi trang nội bộ tải SAU lần đầu đều bị coi là bước 1 — chủ site thấy "sang link nội bộ
            lại đếm 38/70 giây thay vì 15". Xem verify_access (nhận bước 2) và nhánh !$is_step2 bên dưới. */
-        set_transient( 'sitetop_b1xong_' . $sid, 1, 2 * HOUR_IN_SECONDS );
+        set_transient( 'sitetop_b1xong_' . $sid, time(), 2 * HOUR_IN_SECONDS );   // 04/12: lưu MỐC GIỜ (vẫn truthy) — cổng cấp mã đòi đủ giây bước 2
     }
     /* HAI VIỆC KHÁC NHAU, ĐỪNG GỘP:
        (a) dấu "user ĐÃ bấm nút bắt đầu" — quyết định lượt có được TỰ CHẠY TIẾP khi

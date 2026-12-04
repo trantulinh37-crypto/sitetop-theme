@@ -18,7 +18,7 @@ assert_true( strpos( $__k, "if(state.step2Mode||!state.countdownStarted)return; 
 assert_true( strpos( $__k, "if(_s2KhongCD&&document.hidden)return;" ) !== false, 'ON: 15 giay buoc 2 dung khi an tab' );
 
 // 02/12/2026: dấu "đã xong bước 1" — nhận bước 2 ở mọi lần tải trang cùng tên miền, không đặt lại giờ
-assert_true( strpos( $__ks, "set_transient( 'sitetop_b1xong_' . \$sid, 1, 2 * HOUR_IN_SECONDS );" ) !== false, 'Ghi dau xong buoc 1 sau khi may chu kiem du gio' );
+assert_true( strpos( $__ks, "set_transient( 'sitetop_b1xong_' . \$sid, time(), 2 * HOUR_IN_SECONDS );" ) !== false, 'Ghi dau xong buoc 1 sau khi may chu kiem du gio' );
 assert_true( strpos( $__ks, "if ( ! \$is_step2 && ! get_transient( 'sitetop_b1xong_' . \$sid ) ) {" ) !== false, 'Da xong buoc 1 thi start_timer thuong khong dat lai gio' );
 assert_true( strpos( $__ks, "&& get_transient( 'sitetop_b1xong_' . \$visit->session_id )" ) !== false, 'verify_access nhan buoc 2 nho dau xong buoc 1' );
 $__b1a = strpos( $__ks, "set_transient( 'sitetop_b1xong_' . \$sid" ); $__b1c = strrpos( substr( $__ks, 0, $__b1a ), 'if ( $spent_on_target < $can_co ) {' );

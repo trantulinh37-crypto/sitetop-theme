@@ -900,6 +900,34 @@ function sitetop_get_widget_code( $session_id ) {
             ));
         }
 
+        /* CAMP 2 BƯỚC PHẢI CÓ BƯỚC 2 THẬT — 04/12/2026 (bot_vuot_link bản 4).
+           Bước 2 trước nay chỉ do widget giữ: máy chủ cấp mã ngay khi đủ (onsite - 5) giây kể từ lúc bắt đầu đếm,
+           không hỏi phiên đã sang trang thứ hai chưa. Bot gọi thẳng xin mã ở giây 65 trên trang thứ nhất là có mã.
+           Đo 02–04/12 .net: người thật 2 bước được trả 6.235/6.235 lượt có vết vaobuoc2, lấy mã ở (onsite + 15–16s);
+           bot 118/120 lượt KHÔNG có bước 2, lấy mã ở (onsite - 5s).
+           Dấu sitetop_b1xong_ (mốc giờ) chỉ đặt khi widget gọi start_timer bước 2 VÀ máy chủ tự kiểm đủ giờ trang
+           thứ nhất. Đòi thêm ≥ buoc2_giay (mặc định 12) giây sau mốc đó — widget đếm 15 — để bot không gọi giả bước 2
+           rồi xin mã ngay.
+           Option buoc2_bat_buoc: 0 tắt, 1 CHỈ GHI VẾT (b2thieu), 2 chặn cấp mã. Mặc định 1 để đo trước. */
+        if ( ( $visit->traffic_type ?? '' ) === '2step' ) {
+            $b2_muc = (int) sitetop_get_option( 'buoc2_bat_buoc', 1 );
+            if ( $b2_muc >= 1 ) {
+                $b2_moc  = (int) get_transient( 'sitetop_b1xong_' . $session_id );
+                $b2_can  = max( 0, (int) sitetop_get_option( 'buoc2_giay', 12 ) );
+                $b2_troi = $b2_moc > 1 ? ( time() - $b2_moc ) : -1;   // giá trị 1 = dấu kiểu cũ (trước bản này), không có mốc
+                $b2_thieu = $b2_moc <= 0 || ( $b2_moc > 1 && $b2_troi < $b2_can );
+                if ( $b2_thieu ) {
+                    if ( function_exists( 'sitetop_ghi_vet' ) ) {
+                        sitetop_ghi_vet( $session_id, 'b2thieu', 'muc=' . $b2_muc . ' ' . ( $b2_moc <= 0 ? 'khong_b1xong' : 'troi=' . $b2_troi . 's' ) );
+                    }
+                    if ( $b2_muc >= 2 ) {
+                        return new WP_Error( 'can_buoc2', 'Bạn chưa làm bước 2. Hãy bấm vào một trang khác trong website, đợi nút đếm xong rồi lấy mã.', array(
+                            'remaining' => $b2_moc > 1 ? max( 1, $b2_can - $b2_troi ) : 15,
+                        ) );
+                    }
+                }
+            }
+        }
         // Enforce url_matched + from_google before code generation
         if ( ! $visit->url_matched ) {
             if ( function_exists( 'sitetop_ghi_vet' ) ) sitetop_ghi_vet( $session_id, 'tuchoi_url' );
