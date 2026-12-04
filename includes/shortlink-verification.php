@@ -474,12 +474,25 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
     // Zone 3 (elapsed >= onsite_time): Verify OK + reward
     $is_bypass = false;
     $verify_traffic_type = $visit->traffic_type ?? '1step';
-    if ( $should_pay_reward && $verify_traffic_type !== 'nocode' ) {
+    /* 04/12/2026 — VÙNG 2 KHÔNG TRỪ TIỀN KHÁCH. Bản cũ chỉ xét vùng 2 khi còn định trả thưởng user, nên ở CHỐT SỚM
+       (lúc cấp mã, $customer_only — không bao giờ trả thưởng) chốt này bị bỏ qua và khách bị trừ; tới lúc gõ mã mới
+       thấy "Bypass" thì chỉ cắt được thưởng user. Đo .net 02–04/12: 126 lượt Bypass, 125 mang khung trình duyệt bot
+       (1366x768), 1 là công cụ dò example.com; cả tháng 11 chỉ 3 lượt — người thật gần như không rơi vào vùng này
+       (widget đếm đủ onsite rồi mới xin mã, máy chủ chỉ đòi onsite - 5). Khách bị trừ ở CẢ 126 lượt.
+       Nay: vùng 2 → khách KHÔNG bị trừ, lượt chốt 'rejected' (không tính view). Dấu sitetop_vung2_ giữ kết luận cho
+       lần gõ mã sau đó: bot chờ thêm vài giây rồi mới gõ mã cũng không biến lượt thành hợp lệ.
+       Option bypass_khach_muc: 2 (mặc định) như trên; 1 = lối cũ (chỉ cắt thưởng user). */
+    if ( $verify_traffic_type !== 'nocode' ) {
         $onsite = (int) ( $visit->camp_onsite ?? $visit->onsite_time ?? 70 );
-        if ( $elapsed < $onsite ) {
+        if ( $elapsed < $onsite || get_transient( 'sitetop_vung2_' . $session_id ) ) {
             $is_bypass = true;
             $should_pay_reward = false;
             $skip_reasons[] = 'bypass_detected';
+            if ( (int) sitetop_get_option( 'bypass_khach_muc', 2 ) >= 2 ) {
+                $should_pay_customer = false;
+                $chan_nguon_gia      = true;
+                set_transient( 'sitetop_vung2_' . $session_id, 1, 2 * HOUR_IN_SECONDS );
+            }
         }
     }
 

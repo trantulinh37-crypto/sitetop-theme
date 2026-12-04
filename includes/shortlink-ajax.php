@@ -1474,6 +1474,7 @@ function sitetop_ajax_change_keyword() {
         'sitetop_nhipnhanh_',
         'sitetop_hv_',                // 29/11: mốc báo cáo hành vi (chốt hành vi sát lúc xin mã)
         'sitetop_b1xong_',            // 02/12: dấu máy chủ đã xác nhận xong bước 1 (camp 2 bước)
+        'sitetop_vung2_',             // 04/12: lượt Bypass (vùng 2) — không trừ khách, chốt rejected
             'sitetop_cn_ma_', 'sitetop_cn_hoi_',   // cầu nối .net ⇄ .one: marker mã-do-nguồn-cấp + throttle hỏi nguồn (phiên cũ không được kéo sang phiên mới)
 ) as $_khoa ) {
         delete_transient( $_khoa . $sid );

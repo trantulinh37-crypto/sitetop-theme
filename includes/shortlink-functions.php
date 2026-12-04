@@ -908,9 +908,9 @@ function sitetop_get_widget_code( $session_id ) {
            Dấu sitetop_b1xong_ (mốc giờ) chỉ đặt khi widget gọi start_timer bước 2 VÀ máy chủ tự kiểm đủ giờ trang
            thứ nhất. Đòi thêm ≥ buoc2_giay (mặc định 12) giây sau mốc đó — widget đếm 15 — để bot không gọi giả bước 2
            rồi xin mã ngay.
-           Option buoc2_bat_buoc: 0 tắt, 1 CHỈ GHI VẾT (b2thieu), 2 chặn cấp mã. Mặc định 1 để đo trước. */
+           Option buoc2_bat_buoc: 0 tắt, 1 CHỈ GHI VẾT (b2thieu), 2 chặn cấp mã. Mặc định 2 (chủ site: chặn ngay). */
         if ( ( $visit->traffic_type ?? '' ) === '2step' ) {
-            $b2_muc = (int) sitetop_get_option( 'buoc2_bat_buoc', 1 );
+            $b2_muc = (int) sitetop_get_option( 'buoc2_bat_buoc', 2 );
             if ( $b2_muc >= 1 ) {
                 $b2_moc  = (int) get_transient( 'sitetop_b1xong_' . $session_id );
                 $b2_can  = max( 0, (int) sitetop_get_option( 'buoc2_giay', 12 ) );
