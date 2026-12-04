@@ -232,6 +232,40 @@ if ( ! function_exists( 'sitetop_ua_chrome_cu_bi_chan' ) ) {
         return in_array( (int) $m[1], $cam, true ) ? (string) $m[1] : '';
     }
 }
+/* 04/12/2026 — bot_vuot_link chạy trình duyệt tự động có khung trang ĐẶT CỨNG 1366×768 trên màn hình 1920×1080.
+   Widget đo (mt=) ở cổng bắt đầu đếm + xin mã. Đo .net 01–04/12: chuỗi "sc1920x1080,wi1366x768" có ở 161 lượt,
+   22 tài khoản, ~150 IP, 100% referer giả https://www.google.com/ + UA xoay Chrome 136/142/145/146/150 (đúng bộ UA
+   bot ghi nhận 29/11); trong 12.655 lượt có số đo KHÔNG có người thật nào (khung trang người thật luôn trừ thanh
+   công cụ trình duyệt, không ra số tròn đúng cỡ màn hình chuẩn). Trước khi chặn: khách bị trừ ~150 lượt, bot lấy
+   được mã + link đích.
+   Option chan_mt_mau: các mẫu cách nhau bằng dấu | hoặc xuống dòng; mt chứa NGUYÊN một mẫu là trúng. Để trống = tắt.
+   Bot đổi khung trang thì thêm mẫu mới vào option, không cần sửa code. Chỉ chặn theo PHIÊN (dấu 'chac'),
+   không khoá tài khoản/IP. */
+if ( ! function_exists( 'sitetop_mt_bot_trung' ) ) {
+    function sitetop_mt_bot_trung( $mt = null ) {
+        $ds = trim( (string) sitetop_get_option( 'chan_mt_mau', 'sc1920x1080,wi1366x768' ) );
+        if ( $ds === '' ) return '';
+        $mt = $mt === null ? (string) ( $_POST['mt'] ?? '' ) : (string) $mt;
+        if ( $mt === '' ) return '';
+        foreach ( preg_split( '/[|\r\n]+/', $ds ) as $mau ) {
+            $mau = trim( $mau );
+            if ( $mau !== '' && strpos( $mt, $mau ) !== false ) return $mau;
+        }
+        return '';
+    }
+}
+/* Trúng mẫu → gắn dấu 'chac' cho phiên (các cổng sau đọc sitetop_nguon_gia_da_danh_dau) + vết + cảnh báo. */
+if ( ! function_exists( 'sitetop_mt_bot_xu_ly' ) ) {
+    function sitetop_mt_bot_xu_ly( $sid, $cong ) {
+        if ( (int) sitetop_get_option( 'nguon_gia_muc', 2 ) < 2 ) return false;
+        $mau = sitetop_mt_bot_trung();
+        if ( $mau === '' ) return false;
+        set_transient( 'sitetop_nguongia_' . $sid, 'chac', 2 * HOUR_IN_SECONDS );
+        sitetop_ghi_vet( $sid, 'nguon_gia', 'loai=chac cong=' . $cong . '_mt' );
+        sitetop_canh_bao_nguon_gia( $sid, $cong . '_mt', 'chac' );
+        return true;
+    }
+}
 /* Cú bàn giao (fetch ngầm của trang nhiệm vụ) mà mang header "mở trang" — xem sitetop_ajax_task_handoff(). */
 if ( ! function_exists( 'sitetop_ban_giao_kieu_mo_trang' ) ) {
     function sitetop_ban_giao_kieu_mo_trang() {
@@ -664,6 +698,8 @@ function sitetop_ajax_get_code() {
         sitetop_canh_bao_nguon_gia( $sid, 'xinma_hv', 'chac' );
         wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     }
+    // Khung trình duyệt tự động của bot (04/12) — xem sitetop_mt_bot_trung().
+    if ( sitetop_mt_bot_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     // Referer lệch Origin (24/09/2026) — CÙNG câu báo lỗi với lớp trên để không lộ luật nào đã bắt.
     if ( sitetop_ref_lech_xu_ly( $sid, 'xinma' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     $rate = sitetop_rate_limit_check('get_code');
@@ -1704,6 +1740,8 @@ function sitetop_ajax_widget_start_timer() {
         wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
     }
     if ( sitetop_ref_lech_xu_ly( $sid, 'batgio' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
+    // Khung trình duyệt tự động của bot (04/12) — dừng phiên TRƯỚC khi đếm. Xem sitetop_mt_bot_trung().
+    if ( sitetop_mt_bot_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
 
     $rate = sitetop_rate_limit_check('shortlink_click');
     if ( ! $rate['allowed'] ) wp_send_json_error('Rate limited');
