@@ -76,6 +76,10 @@ if ( ! function_exists( 'sitetop_ghi_vet' ) ) {
         if ( isset( $_POST['mt'] ) && $_POST['mt'] !== '' ) {
             $bo[] = 'mt=' . substr( preg_replace( '/[^A-Za-z0-9,_\/x.\-]/', '', (string) $_POST['mt'] ), 0, 200 );
         }
+        /* 04/12/2026: cú bấm nút widget (giữ bao lâu, lệch tâm, rê chuột trước…) — CHỈ ĐO, xem _ckStr trong widget.js.php. */
+        if ( isset( $_POST['ck'] ) && $_POST['ck'] !== '' ) {
+            $bo[] = 'ck=' . substr( preg_replace( '/[^A-Za-z0-9,\-]/', '', (string) $_POST['ck'] ), 0, 80 );
+        }
         if ( $them !== '' ) $bo[] = $them;
 
         global $wpdb;

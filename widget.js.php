@@ -2128,6 +2128,34 @@ function _stGiayChoLai(lan){ return 1500*Math.pow(2,lan); }
 function _stGuiLaiDuoc(action){ return action==='sitetop_widget_start_timer'||action==='sitetop_get_code'||action==='sitetop_widget_captcha'; }
 /* 01/12/2026 — đo môi trường trình duyệt, gửi kèm bước bắt đầu đếm + xin mã. CHỈ ĐO (server ghi dấu vết),
    chưa chặn gì: để so trình duyệt tự động của bot với người thật. Đo một lần, lỗi gì cũng bỏ qua. */
+/* 04/12/2026 — ĐO CÚ BẤM nút widget (CHỈ ĐO, chưa chặn gì): bot điều khiển trình duyệt bấm bằng lệnh máy — giữ nút ~0ms,
+   bấm đúng tâm nút, không rê chuột trước, toạ độ màn hình trùng toạ độ trang. Gửi kèm bắt đầu đếm + xin mã (ck=).
+   d = ms giữ nút (pointerdown→pointerup), x/y = lệch khỏi tâm nút theo % bề rộng/cao, m = số lần rê chuột thật trong 2s
+   trước khi bấm, p = loại con trỏ (m chuột / t chạm / p bút), t = isTrusted, s = screenX-clientX, v = screenY-clientY,
+   n = số lần bấm nút trong phiên trang. Lỗi gì cũng bỏ qua — đo không bao giờ được làm hỏng nút. */
+var _ckMv=[],_ckDown=null,_ckStr='',_ckN=0;
+function _ckMoc(){ try{ return performance.now(); }catch(e){ return Date.now(); } }
+try{
+    document.addEventListener('mousemove',function(e){ if(!e||!e.isTrusted)return; _ckMv.push(_ckMoc()); if(_ckMv.length>80)_ckMv.shift(); },{passive:true,capture:true});
+    document.addEventListener('pointerdown',function(e){
+        try{
+            var b=document.getElementById('tn-btn'); if(!b||!e||!e.target||!(e.target===b||b.contains(e.target)))return;
+            var r=b.getBoundingClientRect(),t=_ckMoc(),mv=0;
+            for(var i=_ckMv.length-1;i>=0;i--){ if(t-_ckMv[i]<=2000)mv++; else break; }
+            _ckN++;
+            _ckDown={t:t,tr:e.isTrusted?1:0,pt:String(e.pointerType||'-').charAt(0),
+                dx:r.width?Math.round(100*(e.clientX-(r.left+r.width/2))/r.width):0,
+                dy:r.height?Math.round(100*(e.clientY-(r.top+r.height/2))/r.height):0,
+                mv:mv,sx:Math.round((e.screenX||0)-(e.clientX||0)),sy:Math.round((e.screenY||0)-(e.clientY||0))};
+        }catch(x){}
+    },true);
+    document.addEventListener('pointerup',function(e){
+        try{
+            if(!_ckDown)return; var k=_ckDown; _ckDown=null;
+            _ckStr='d'+Math.round(_ckMoc()-k.t)+',x'+k.dx+',y'+k.dy+',m'+k.mv+',p'+k.pt+',t'+k.tr+',s'+k.sx+',v'+k.sy+',n'+_ckN;
+        }catch(x){}
+    },true);
+}catch(e){}
 var _mtStr=null;
 function _mtDo(){
     if(_mtStr!==null)return _mtStr;
@@ -2154,7 +2182,7 @@ function _mtDo(){
     return _mtStr;
 }
 function ajax(action,data,cb,_lan){
-    if(action==='sitetop_widget_start_timer'||action==='sitetop_get_code'){ try{ if(!data.mt) data.mt=_mtDo(); }catch(e){} }
+    if(action==='sitetop_widget_start_timer'||action==='sitetop_get_code'){ try{ if(!data.mt) data.mt=_mtDo(); if(_ckStr&&!data.ck) data.ck=_ckStr; }catch(e){} }
     var x=new XMLHttpRequest();
     x.open('POST',C.api+'/wp-admin/admin-ajax.php',true);
     x.withCredentials=true;

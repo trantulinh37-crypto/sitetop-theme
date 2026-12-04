@@ -35,5 +35,5 @@ $__cr_gt = substr( $__cr, $__cr_g, strpos( $__cr, "\n}\n", $__cr_g ) - $__cr_g )
 assert_true( strpos( $__cr_gt, "'data'    => array( 'chan_vinh_vien' => 1 )," ) !== false
           && strpos( $__cr_gt, 'cập nhật Chrome' ) !== false, 'Cong xin ma: chan + nhac cap nhat Chrome' );
 assert_true( strpos( $__cr_w, 'r.data.data.chan_tuagio||r.data.data.chan_vinh_vien' ) !== false, 'Widget dung han phien khi chan_vinh_vien' );
-assert_true( strpos( $__cr_w, "if(action==='sitetop_widget_start_timer'||action==='sitetop_get_code'){ try{ if(!data.mt) data.mt=_mtDo(); }catch(e){} }" ) !== false, 'Widget gui mt o bat gio + xin ma' );
+assert_true( strpos( $__cr_w, "if(action==='sitetop_widget_start_timer'||action==='sitetop_get_code'){ try{ if(!data.mt) data.mt=_mtDo(); if(_ckStr&&!data.ck) data.ck=_ckStr; }catch(e){} }" ) !== false, 'Widget gui mt o bat gio + xin ma' );
 assert_true( strpos( $__cr, "\$bo[] = 'mt=' . substr( preg_replace(" ) !== false, 'Server ghi mt vao dau vet (loc ky tu)' );
