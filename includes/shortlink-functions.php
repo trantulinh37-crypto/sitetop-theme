@@ -912,17 +912,25 @@ function sitetop_get_widget_code( $session_id ) {
         if ( ( $visit->traffic_type ?? '' ) === '2step' ) {
             $b2_muc = (int) sitetop_get_option( 'buoc2_bat_buoc', 2 );
             if ( $b2_muc >= 1 ) {
+                /* 04/12 bản 2: mốc VÀO BƯỚC 2 (sitetop_vaob2_, widget báo khi mở trang thứ hai) là dấu chính — đo 02–04/12:
+                   6.237/6.251 lượt thật xin mã 15–40s sau mốc này, chỉ 9 lượt dưới 10s; bot không lượt nào có mốc trước khi
+                   xin mã. Dấu sitetop_b1xong_ vẫn được nhận (giá trị 1 = dấu kiểu cũ, không có mốc giờ). */
+                $b2_can  = max( 0, (int) sitetop_get_option( 'buoc2_giay', 10 ) );
+                $b2_vao  = (int) get_transient( 'sitetop_vaob2_' . $session_id );
                 $b2_moc  = (int) get_transient( 'sitetop_b1xong_' . $session_id );
-                $b2_can  = max( 0, (int) sitetop_get_option( 'buoc2_giay', 12 ) );
-                $b2_troi = $b2_moc > 1 ? ( time() - $b2_moc ) : -1;   // giá trị 1 = dấu kiểu cũ (trước bản này), không có mốc
-                $b2_thieu = $b2_moc <= 0 || ( $b2_moc > 1 && $b2_troi < $b2_can );
-                if ( $b2_thieu ) {
+                $b2_du   = ( $b2_vao > 0 && time() - $b2_vao >= $b2_can )
+                        || ( $b2_moc > 1 && time() - $b2_moc >= $b2_can )
+                        || $b2_moc === 1;
+                if ( ! $b2_du ) {
                     if ( function_exists( 'sitetop_ghi_vet' ) ) {
-                        sitetop_ghi_vet( $session_id, 'b2thieu', 'muc=' . $b2_muc . ' ' . ( $b2_moc <= 0 ? 'khong_b1xong' : 'troi=' . $b2_troi . 's' ) );
+                        sitetop_ghi_vet( $session_id, 'b2thieu', 'muc=' . $b2_muc
+                            . ' vao=' . ( $b2_vao > 0 ? ( time() - $b2_vao ) . 's' : 'khong' )
+                            . ' b1=' . ( $b2_moc > 1 ? ( time() - $b2_moc ) . 's' : ( $b2_moc === 1 ? 'cu' : 'khong' ) ) );
                     }
                     if ( $b2_muc >= 2 ) {
+                        $b2_ref = max( $b2_vao, $b2_moc > 1 ? $b2_moc : 0 );
                         return new WP_Error( 'can_buoc2', 'Bạn chưa làm bước 2. Hãy bấm vào một trang khác trong website, đợi nút đếm xong rồi lấy mã.', array(
-                            'remaining' => $b2_moc > 1 ? max( 1, $b2_can - $b2_troi ) : 15,
+                            'remaining' => $b2_ref > 0 ? max( 1, $b2_can - ( time() - $b2_ref ) ) : 15,
                         ) );
                     }
                 }

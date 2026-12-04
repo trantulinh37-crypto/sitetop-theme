@@ -1475,6 +1475,7 @@ function sitetop_ajax_change_keyword() {
         'sitetop_hv_',                // 29/11: mốc báo cáo hành vi (chốt hành vi sát lúc xin mã)
         'sitetop_b1xong_',            // 02/12: dấu máy chủ đã xác nhận xong bước 1 (camp 2 bước)
         'sitetop_vung2_',             // 04/12: lượt Bypass (vùng 2) — không trừ khách, chốt rejected
+        'sitetop_vaob2_',             // 04/12: mốc vào bước 2 (cổng cấp mã camp 2 bước)
             'sitetop_cn_ma_', 'sitetop_cn_hoi_',   // cầu nối .net ⇄ .one: marker mã-do-nguồn-cấp + throttle hỏi nguồn (phiên cũ không được kéo sang phiên mới)
 ) as $_khoa ) {
         delete_transient( $_khoa . $sid );
@@ -1724,6 +1725,9 @@ function sitetop_ajax_widget_buoc2_vao() {
     // nguon=co: widget tự nhận ra bằng cờ localStorage. nguon=maychu: cờ trượt, máy chủ cứu.
     $nguon = ( ( $_POST['nguon'] ?? '' ) === 'maychu' ) ? 'maychu' : 'co';
     sitetop_ghi_vet( $sid, 'vaobuoc2', 'nguon=' . $nguon );
+    /* 04/12/2026: mốc VÀO BƯỚC 2 (lần gần nhất) — cổng cấp mã camp 2 bước đòi mốc này đủ buoc2_giay giây.
+       Đáng tin hơn sitetop_b1xong_: dấu đó trượt khi start_timer bước 2 tới lúc lượt chưa ở 'target_visited' (đo 04/12, #1683972). */
+    if ( preg_match( '/^[A-Za-z0-9]{8,64}$/', $sid ) ) set_transient( 'sitetop_vaob2_' . $sid, time(), 2 * HOUR_IN_SECONDS );
     wp_send_json_success();
 }
 

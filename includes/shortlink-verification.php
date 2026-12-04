@@ -481,14 +481,14 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
        (widget đếm đủ onsite rồi mới xin mã, máy chủ chỉ đòi onsite - 5). Khách bị trừ ở CẢ 126 lượt.
        Nay: vùng 2 → khách KHÔNG bị trừ, lượt chốt 'rejected' (không tính view). Dấu sitetop_vung2_ giữ kết luận cho
        lần gõ mã sau đó: bot chờ thêm vài giây rồi mới gõ mã cũng không biến lượt thành hợp lệ.
-       Option bypass_khach_muc: 2 (mặc định) như trên; 1 = lối cũ (chỉ cắt thưởng user). */
+       Option bypass_khach_muc: 1 (MẶC ĐỊNH, chủ site chốt 04/12) = chỉ cắt thưởng user, khách vẫn trả + view; 2 = không trừ khách. */
     if ( $verify_traffic_type !== 'nocode' ) {
         $onsite = (int) ( $visit->camp_onsite ?? $visit->onsite_time ?? 70 );
         if ( $elapsed < $onsite || get_transient( 'sitetop_vung2_' . $session_id ) ) {
             $is_bypass = true;
             $should_pay_reward = false;
             $skip_reasons[] = 'bypass_detected';
-            if ( (int) sitetop_get_option( 'bypass_khach_muc', 2 ) >= 2 ) {
+            if ( (int) sitetop_get_option( 'bypass_khach_muc', 1 ) >= 2 ) {   // chủ site 04/12: Bypass CHỈ cắt thưởng user — khách vẫn trả, vẫn +view
                 $should_pay_customer = false;
                 $chan_nguon_gia      = true;
                 set_transient( 'sitetop_vung2_' . $session_id, 1, 2 * HOUR_IN_SECONDS );
