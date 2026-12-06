@@ -630,11 +630,12 @@ function detectIncognito(cb){
 
     // Chrome/Chromium: webkitTemporaryStorage quota vs jsHeapSizeLimit
     if(isChrome&&navigator.webkitTemporaryStorage&&navigator.webkitTemporaryStorage.queryUsageAndQuota){
-        var heapLimit=(window.performance&&window.performance.memory)?window.performance.memory.jsHeapSizeLimit:1073741824;
         navigator.webkitTemporaryStorage.queryUsageAndQuota(function(_,quota){
+            // 06/12/2026: bản cũ so hạn mức với 2× bộ nhớ JS (máy tính ~8 GB) — Chrome THƯỜNG
+            // cấp hạn mức theo dung lượng ĐĨA CÒN TRỐNG, nên máy/điện thoại sắp đầy bộ nhớ
+            // (còn vài GB) bị coi là ẩn danh oan. Dùng cùng ngưỡng 240 MB với trang nhiệm vụ.
             var quotaMib=Math.round(quota/(1024*1024));
-            var limitMib=Math.round(heapLimit/(1024*1024))*2;
-            cb(quotaMib<limitMib);
+            cb(quotaMib>0&&quotaMib<240);
         },function(){cb(false);});
         return;
     }

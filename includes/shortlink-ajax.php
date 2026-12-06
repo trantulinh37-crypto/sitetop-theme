@@ -1585,6 +1585,45 @@ function sitetop_ajax_bao_an_danh() {
         time(),
         SITETOP_ANDANH_BLOCK_MINUTES * MINUTE_IN_SECONDS
     );
+    sitetop_an_danh_ghi( 'khoa', $sid );
+    wp_send_json_success();
+}
+
+/* 06/12/2026: NHẬT KÝ ẨN DANH — user báo "không dùng ẩn danh mà bị chặn".
+   Ghi mỗi lần khoá / lần dò lệch / lần tự gỡ: trình duyệt, cách dò, hạn mức lưu trữ,
+   User-Agent rút gọn. Vừa ghi dấu vết vào lượt (dau_vet), vừa giữ 300 dòng gần nhất
+   trong option sitetop_nhat_ky_an_danh (không autoload) để đếm nhanh. */
+function sitetop_an_danh_ghi( $loai, $sid = '' ) {
+    $sach  = function( $v, $l ) { return substr( preg_replace( '/[^A-Za-z0-9_.\-]/', '', (string) $v ), 0, $l ); };
+    $cach  = $sach( $_POST['cach'] ?? '', 12 );
+    $trinh = $sach( $_POST['trinh'] ?? '', 12 );
+    $han   = (int) ( $_POST['han_mb'] ?? -1 );
+    if ( $sid && function_exists( 'sitetop_ghi_vet' ) ) {
+        sitetop_ghi_vet( $sid, 'andanh_' . $loai, 'cach=' . $cach . ' tr=' . $trinh . ' han=' . $han . 'MB' );
+    }
+    $ua = (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' );
+    $nk = get_option( 'sitetop_nhat_ky_an_danh', array() );
+    if ( ! is_array( $nk ) ) $nk = array();
+    $nk[] = array(
+        't' => sitetop_current_time(), 'loai' => $loai, 'sid' => $sid, 'cach' => $cach,
+        'tr' => $trinh, 'han' => $han, 'ua' => substr( $ua, 0, 160 ),
+        'ip' => function_exists( 'sitetop_get_real_ip' ) ? sitetop_get_real_ip() : '',
+    );
+    if ( count( $nk ) > 300 ) $nk = array_slice( $nk, -300 );
+    update_option( 'sitetop_nhat_ky_an_danh', $nk, false );
+}
+
+/* Lần dò 1 ra ẩn danh nhưng lần 2 ra thường → KHÔNG khoá, chỉ ghi để đếm. */
+add_action('wp_ajax_sitetop_lech_an_danh', 'sitetop_ajax_lech_an_danh');
+add_action('wp_ajax_nopriv_sitetop_lech_an_danh', 'sitetop_ajax_lech_an_danh');
+function sitetop_ajax_lech_an_danh() {
+    $sid = sanitize_text_field( $_POST['session_id'] ?? '' );
+    if ( ! $sid || ! preg_match( '/^[A-Za-z0-9]{8,64}$/', $sid ) ) wp_send_json_error();
+    if ( function_exists( 'sitetop_rate_limit_check' ) ) {
+        $rate = sitetop_rate_limit_check( 'shortlink_click' );
+        if ( empty( $rate['allowed'] ) ) wp_send_json_error();
+    }
+    sitetop_an_danh_ghi( 'lech', $sid );
     wp_send_json_success();
 }
 
@@ -1607,7 +1646,10 @@ function sitetop_ajax_go_an_danh() {
         $rate = sitetop_rate_limit_check( 'shortlink_click' );
         if ( empty( $rate['allowed'] ) ) wp_send_json_error( 'Thử lại sau' );
     }
-    delete_transient( sitetop_andanh_khoa_key() );
+    if ( get_transient( sitetop_andanh_khoa_key() ) ) {
+        delete_transient( sitetop_andanh_khoa_key() );
+        sitetop_an_danh_ghi( 'tugo' );   // đang bị khoá mà trang chặn dò lại ra "thường"
+    }
     wp_send_json_success();
 }
 

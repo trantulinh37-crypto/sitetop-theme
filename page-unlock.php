@@ -2295,6 +2295,20 @@ $current_domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
            được chia theo dung lượng đĩa (thường vài GB trở lên), bản ẩn danh bị chặn
            quanh mức trăm MB. Chỉ là suy đoán, kém chính xác hơn thư viện, nhưng có còn
            hơn không kiểm gì. */
+        /* Hạn mức lưu trữ (MB) đo sẵn để gửi kèm khi báo ẩn danh — chỉ để ghi dấu vết. */
+        var _stHanMb = -1;
+        try { if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function(u){ if (u && u.quota) _stHanMb = Math.round(u.quota / 1048576); }).catch(function(){}); } catch(e) {}
+        /* Lần 1 nói ẩn danh, lần 2 nói thường: ghi lại để đếm số lần bộ dò "chập chờn". */
+        function _stGhiLech(trinh){
+            try {
+                var fd = new FormData();
+                fd.append('action', 'sitetop_lech_an_danh');
+                fd.append('session_id', sessionId);
+                fd.append('trinh', trinh || '');
+                fd.append('han_mb', String(_stHanMb));
+                fetch(ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).catch(function(){});
+            } catch(e) {}
+        }
         function _stDoAnDanhDuPhong(){
             try {
                 if (!navigator.storage || !navigator.storage.estimate) return;
@@ -2302,7 +2316,8 @@ $current_domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
                     var han = uoc && uoc.quota ? uoc.quota : 0;
                     if (han > 0 && han < 240 * 1024 * 1024) {
                         console.log('dự phòng: hạn mức lưu trữ', han, '→ nghi ẩn danh');
-                        _stChanAnDanh();
+                        _stHanMb = Math.round(han / 1048576);
+                        _stChanAnDanh('duphong', '');
                     }
                 }).catch(function(){});
             } catch(e) {}
@@ -2311,12 +2326,17 @@ $current_domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
         /* Một chỗ duy nhất xử lý khi phát hiện ẩn danh, để hai đường (thư viện và dự
            phòng) không bao giờ làm khác nhau. */
         var _stDaBaoAnDanh = false;
-        function _stChanAnDanh(){
+        function _stChanAnDanh(cach, trinh){
             if (_stDaBaoAnDanh) return;
             _stDaBaoAnDanh = true;
             var fd = new FormData();
             fd.append('action', 'sitetop_bao_an_danh');
             fd.append('session_id', sessionId);
+            /* 06/12/2026: gửi kèm cách dò + hạn mức lưu trữ để máy chủ ghi dấu vết —
+               user báo "không dùng ẩn danh mà bị chặn", cần số đo để biết bắt nhầm ở đâu. */
+            fd.append('cach', cach || '');
+            fd.append('trinh', trinh || '');
+            fd.append('han_mb', String(_stHanMb));
             fetch(ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' })
                 .then(function(){ window.location.reload(); })
                 .catch(function(){ showIncognitoOverlay(); });
@@ -2335,7 +2355,19 @@ $current_domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
                     detectIncognito().then(function(result){
                         console.log('detectIncognito:', result.browserName, 'isPrivate:', result.isPrivate);
                         if(result.isPrivate){
-                            _stChanAnDanh();
+                            /* 06/12/2026: với Chrome/Edge/Opera thư viện dò bằng ĐO THỜI GIAN ghi
+                               IndexedDB — máy đang bận (tải trang, chạy nền) có thể cho kết quả
+                               "ẩn danh" một lần lẻ. Dò lại một lần nữa, CẢ HAI lần cùng nói ẩn
+                               danh mới khoá. Ẩn danh thật thì lần nào cũng ra ẩn danh nên không lọt. */
+                            var _tr = result.browserName || '';
+                            var _laDoGio = /Chrome|Chromium|Edge|Opera|Brave/.test(_tr);
+                            if(!_laDoGio){ _stChanAnDanh('thuvien', _tr); return; }
+                            setTimeout(function(){
+                                detectIncognito().then(function(r2){
+                                    if(r2.isPrivate){ _stChanAnDanh('thuvien2', _tr); }
+                                    else { console.log('lần 2 không ra ẩn danh → bỏ qua'); _stGhiLech(_tr); }
+                                }).catch(function(){});
+                            }, 600);
                         }else{
                             console.log('>>> NORMAL MODE <<<');
                         }
