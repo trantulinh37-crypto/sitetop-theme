@@ -951,12 +951,15 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
        (sitetop_wd_dieu_kien_bypass), để hai chỗ không bao giờ nói hai con số khác nhau. */
     $dk_bp = sitetop_wd_dieu_kien_bypass();
     $bp_row = $wpdb->get_row($wpdb->prepare(
-        "SELECT COALESCE(SUM({$dk_bp['ngia']}),0) AS ngia, COALESCE(SUM({$dk_bp['tua']}),0) AS tua
+        "SELECT COALESCE(SUM({$dk_bp['ngia']}),0) AS ngia, COALESCE(SUM({$dk_bp['tua']}),0) AS tua,
+                COALESCE(SUM({$dk_bp['ex']}),0) AS ex, COALESCE(SUM({$dk_bp['ex']} AND v.reward_paid = 1),0) AS ex_tt
            FROM {$p}shortlink_visits v{$hint}
           WHERE v.user_id=%d AND v.created_at > %s AND v.created_at <= %s",
         $uid, $period_start, $period_end));
     $bp_ngia = (int) ( $bp_row->ngia ?? 0 );
     $bp_tua  = (int) ( $bp_row->tua  ?? 0 );
+    $bp_ex   = (int) ( $bp_row->ex   ?? 0 );   // 09/12: lượt widget bị gọi từ example.com/.org/.net
+    $bp_ex_tt = (int) ( $bp_row->ex_tt ?? 0 );
 
     // Earned from transactions
     $total_earned = (float) $wpdb->get_var($wpdb->prepare(
@@ -1242,6 +1245,19 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
         }
     }
 
+    /* 10. DÙNG example.com (09/12/2026) — trang mẫu, người thật không bao giờ ghé; widget chạy ở đó
+       nghĩa là công cụ (Chrome 138) đang làm thay. Có lượt nào cũng là dấu đỏ. */
+    if ($bp_ex > 0) {
+        $ex_ty = $paid_views > 0 ? round($bp_ex / $paid_views * 100, 1) : 100;
+        if ($bp_ex >= 5 || $ex_ty >= 1) {
+            $risk_score += 5;
+            $risk_reasons[] = "Dùng example.com/.org/.net (công cụ): {$bp_ex} lượt, {$bp_ex_tt} lượt được trả tiền / {$paid_views} view trả tiền ({$ex_ty}%) — mức NẶNG";
+        } else {
+            $risk_score += 3;
+            $risk_reasons[] = "Dùng example.com/.org/.net (công cụ): {$bp_ex} lượt, {$bp_ex_tt} lượt được trả tiền / {$paid_views} view trả tiền ({$ex_ty}%) — mức VỪA";
+        }
+    }
+
     if     ($risk_score >= 5) $risk_level = 'high';
     elseif ($risk_score >= 3) $risk_level = 'medium';
     elseif ($risk_score >= 1) $risk_level = 'low';
@@ -1322,6 +1338,8 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
         'bypass'           => $bypass,
         'bp_ngia'          => $bp_ngia,
         'bp_tua'           => $bp_tua,
+        'bp_ex'            => $bp_ex,
+        'bp_ex_tt'         => $bp_ex_tt,
         'change_ip'        => $change_ip,
         'max_ip'           => $max_ip ?: 0,
         'adblock'          => $adblock,
@@ -1946,6 +1964,11 @@ function sitetop_wd_dieu_kien_bypass() {
         'tua'  => "( LOCATE('tua_gio',            COALESCE(v.skip_reasons,'')) > 0
                   OR LOCATE('timer_manipulation', COALESCE(v.skip_reasons,'')) > 0
                   OR LOCATE('tuagio',             COALESCE(v.dau_vet,''))      > 0 )",
+        /* 09/12/2026 — widget bị gọi từ example.com / .org / .net (trang mẫu, không người thật nào ghé):
+           dấu của công cụ "Chrome 138". Đếm theo dấu vết o=/r=/h= của mọi cổng; LOCATE lọc nhanh
+           trước rồi REGEXP mới xác nhận đúng tên miền (không dính myexample.com, example.com.vn). */
+        'ex'   => "( LOCATE('example.', COALESCE(v.dau_vet,'')) > 0
+                  AND v.dau_vet REGEXP '(^|[ \\[])[orh]=([a-z0-9-]+[.])*example[.](com|org|net)([] ]|$)' )",
     );
 }
 
@@ -1963,16 +1986,20 @@ function sitetop_wd_danh_gia_bypass( array $wids ) {
 
     $cot = $wpdb->get_col( "SHOW COLUMNS FROM {$p}withdrawals" );
     if ( ! in_array( 'bp_luc', $cot, true ) ) return array();   // migration chưa chạy xong
+    $co_ex = in_array( 'bp_ex', $cot, true );                   // cột example.com (09/12)
 
     $cho = implode( ',', array_fill( 0, count( $wids ), '%d' ) );
     $co  = $wpdb->get_results( $wpdb->prepare(
-        "SELECT id, bp_ngia, bp_tua, bp_view, bp_luc FROM {$p}withdrawals WHERE id IN ($cho)", $wids ) );
+        "SELECT id, bp_ngia, bp_tua, bp_view, bp_luc, " . ( $co_ex ? 'bp_ex, bp_ex_tt' : 'NULL AS bp_ex, NULL AS bp_ex_tt' ) . "
+           FROM {$p}withdrawals WHERE id IN ($cho)", $wids ) );
 
     $ket = array(); $thieu = array();
     foreach ( $co as $r ) {
-        if ( $r->bp_luc === null ) { $thieu[] = (int) $r->id; continue; }
+        // Ô nhớ cũ (trước 09/12) chưa có số example.com → tính lại một lần.
+        if ( $r->bp_luc === null || ( $co_ex && $r->bp_ex === null ) ) { $thieu[] = (int) $r->id; continue; }
         $ket[ (int) $r->id ] = array(
-            'ngia' => (int) $r->bp_ngia, 'tua' => (int) $r->bp_tua, 'view' => (int) $r->bp_view );
+            'ngia' => (int) $r->bp_ngia, 'tua' => (int) $r->bp_tua, 'view' => (int) $r->bp_view,
+            'ex' => (int) $r->bp_ex, 'ex_tt' => (int) $r->bp_ex_tt );
     }
     if ( empty( $thieu ) ) return $ket;
 
@@ -1984,6 +2011,8 @@ function sitetop_wd_danh_gia_bypass( array $wids ) {
         "SELECT w.id AS wid,
                 COALESCE(SUM({$dk['ngia']}),0) AS ngia,
                 COALESCE(SUM({$dk['tua']}),0)  AS tua,
+                COALESCE(SUM({$dk['ex']}),0)   AS ex,
+                COALESCE(SUM({$dk['ex']} AND v.reward_paid = 1),0) AS ex_tt,
                 COALESCE(SUM(v.reward_paid = 1),0) AS viewtt
            FROM {$p}withdrawals w
            LEFT JOIN {$p}shortlink_visits v
@@ -1998,18 +2027,28 @@ function sitetop_wd_danh_gia_bypass( array $wids ) {
     $luc = function_exists( 'sitetop_current_time' ) ? sitetop_current_time() : current_time( 'mysql' );
     foreach ( (array) $rows as $r ) {
         $wid = (int) $r->wid;
-        $ket[ $wid ] = array( 'ngia' => (int) $r->ngia, 'tua' => (int) $r->tua, 'view' => (int) $r->viewtt );
-        $wpdb->update( "{$p}withdrawals",
-            array( 'bp_ngia' => (int) $r->ngia, 'bp_tua' => (int) $r->tua,
-                   'bp_view' => (int) $r->viewtt, 'bp_luc' => $luc ),
-            array( 'id' => $wid ) );
+        $ket[ $wid ] = array( 'ngia' => (int) $r->ngia, 'tua' => (int) $r->tua, 'view' => (int) $r->viewtt,
+                              'ex' => (int) $r->ex, 'ex_tt' => (int) $r->ex_tt );
+        $ghi = array( 'bp_ngia' => (int) $r->ngia, 'bp_tua' => (int) $r->tua,
+                      'bp_view' => (int) $r->viewtt, 'bp_luc' => $luc );
+        if ( $co_ex ) { $ghi['bp_ex'] = (int) $r->ex; $ghi['bp_ex_tt'] = (int) $r->ex_tt; }
+        $wpdb->update( "{$p}withdrawals", $ghi, array( 'id' => $wid ) );
     }
     return $ket;
 }
 
 /** Xếp hạng nặng nhẹ từ ba con số. Tách riêng để bảng và popup dùng CHUNG một thước. */
-function sitetop_wd_muc_bypass( $ngia, $tua, $view ) {
+function sitetop_wd_muc_bypass( $ngia, $tua, $view, $ex = 0 ) {
     $tong = (int) $ngia + (int) $tua;
+    /* 09/12/2026: dùng example.com là dùng công cụ — có lượt nào là ít nhất VỪA,
+       từ 5 lượt hoặc 1% view trả tiền là NẶNG, bất kể nguồn giả/tua giờ. */
+    $ex = (int) $ex;
+    if ( $ex > 0 ) {
+        $ty_ex = $view > 0 ? round( $ex / $view * 100, 1 ) : 100;
+        $ty_le = $view > 0 ? round( ( $tong + $ex ) / $view * 100, 1 ) : 100;
+        if ( $ex >= 5 || $ty_ex >= 1 || $tong >= 20 ) return array( 'muc' => 'nang', 'ty_le' => $ty_le );
+        return array( 'muc' => 'vua', 'ty_le' => $ty_le );
+    }
     if ( $tong <= 0 ) return array( 'muc' => 'sach', 'ty_le' => 0 );
     // Tỷ lệ trên số view ĐƯỢC TRẢ TIỀN: 29 lượt trên 211 view nặng hơn hẳn 32 lượt trên 3.275.
     $ty_le = $view > 0 ? round( $tong / $view * 100, 1 ) : 100;
@@ -2026,7 +2065,7 @@ function sitetop_ajax_admin_wd_bypass() {
     $so  = sitetop_wd_danh_gia_bypass( $ids );
     $ra  = array();
     foreach ( $so as $wid => $d ) {
-        $x = sitetop_wd_muc_bypass( $d['ngia'], $d['tua'], $d['view'] );
+        $x = sitetop_wd_muc_bypass( $d['ngia'], $d['tua'], $d['view'], $d['ex'] ?? 0 );
         $ra[ $wid ] = array_merge( $d, $x );
     }
     wp_send_json_success( $ra );

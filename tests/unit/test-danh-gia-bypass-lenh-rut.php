@@ -32,10 +32,10 @@ assert_true( strpos( $__bp_dk, "'tua_gio'" ) !== false && strpos( $__bp_dk, "'ti
 assert_true( strpos( $__bp_dk, "LOCATE('tuchoi_gio'" ) === false,
     'Dau tuchoi_gio qua nhieu (54% user that co) — khong duoc tinh vao cot Danh gia' );
 /* SỐNG CÒN: gạch dưới trong 'nguon_gia' là ký tự đại diện của LIKE — phải dùng LOCATE. */
-assert_true( strpos( $__bp_dk, 'LIKE' ) === false && substr_count( $__bp_dk, 'LOCATE(' ) === 9,
+assert_true( strpos( $__bp_dk, 'LIKE' ) === false && substr_count( $__bp_dk, 'LOCATE(' ) === 10,   // 09/12: +1 cho dấu example.com
     'Phai dung LOCATE, khong duoc dung LIKE (gach duoi la ky tu dai dien)' );
 // 91% bằng chứng chỉ nằm ở dau_vet (lượt bị chặn ngay tại cổng) — bỏ cột này là mù.
-assert_true( substr_count( $__bp_dk, 'v.dau_vet' ) === 4, 'Phai doc dau_vet du 4 dau' );
+assert_true( substr_count( $__bp_dk, 'v.dau_vet' ) === 6, 'Phai doc dau_vet du 4 dau + 2 cho example.com' );   // 09/12
 
 /* ---- 2. Bảng và popup dùng CHUNG một thước ---- */
 /* Đếm CHỖ GỌI, không tính dòng khai báo hàm — đếm cả khai báo thì thêm một chỗ gọi nữa
@@ -122,3 +122,6 @@ assert_true( strpos( $r5[0], 'nguồn giả 3' ) !== false && strpos( $r5[0], 't
 /* Mốc 5 điểm = RỦI RO CAO; mức NẶNG phải tự mình chạm tới đó. */
 assert_true( strpos( $__bp_adm, "if     (\$risk_score >= 5) \$risk_level = 'high';" ) !== false,
     'Nguong RUI RO CAO van la 5 diem' );
+
+/* 09/12/2026 — dấu example.com: LOCATE lọc trước, REGEXP xác nhận tên miền. */
+assert_true( strpos( $__bp_dk, "'ex'   => \"( LOCATE('example.'" ) !== false, 'Co dau example.com' );

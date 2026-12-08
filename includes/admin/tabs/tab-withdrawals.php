@@ -436,11 +436,12 @@ function wdRenderFraud(d){
     h += '</div>';
     // Stats table
     h += '<h4 style="margin:0 0 8px;font-size:13px">Thống kê (trong phạm vi lệnh rút)</h4>';
-    h += '<table class="wd-fraud-tbl"><thead><tr><th>Click</th><th>View trả tiền (%)</th><th title="Bypass nguồn giả: nguồn gọi giả / referer lệch / công cụ bypass">🎭 Nguồn giả</th><th title="Bypass tua giờ: tua đồng hồ bằng console / đòi mã khi chưa đủ giờ">🕹 Tua giờ</th><th>Bypass</th><th>Change IP</th><th>Max IP</th><th>Adblock</th><th>IP &gt;3</th></tr></thead><tbody><tr>';
+    h += '<table class="wd-fraud-tbl"><thead><tr><th>Click</th><th>View trả tiền (%)</th><th title="Bypass nguồn giả: nguồn gọi giả / referer lệch / công cụ bypass">🎭 Nguồn giả</th><th title="Bypass tua giờ: tua đồng hồ bằng console / đòi mã khi chưa đủ giờ">🕹 Tua giờ</th><th title="Widget bị gọi từ example.com / .org / .net — dấu của công cụ (Chrome 138). Số trong ngoặc: lượt đã được trả tiền">🧪 example.com</th><th>Bypass</th><th>Change IP</th><th>Max IP</th><th>Adblock</th><th>IP &gt;3</th></tr></thead><tbody><tr>';
     h += '<td>'+wdNum(d.clicks)+'</td>';
     h += '<td>'+wdNum(d.paid_views)+' ('+d.completion_rate+'%)</td>';
     h += '<td>'+(d.bp_ngia>0?'<span style="color:#991b1b;font-weight:700">'+d.bp_ngia+'</span>':'0')+'</td>';
     h += '<td>'+(d.bp_tua>0?'<span style="color:#92400e;font-weight:700">'+d.bp_tua+'</span>':'0')+'</td>';
+    h += '<td>'+(d.bp_ex>0?'<span style="color:#7c2d12;font-weight:700">'+wdNum(d.bp_ex)+' ('+wdNum(d.bp_ex_tt)+' trả)</span>':'0')+'</td>';
     h += '<td>'+(d.bypass>0?'<span style="color:#dc2626;font-weight:600">'+d.bypass+'</span>':'0')+'</td>';
     h += '<td>'+(d.change_ip>0?'<span style="color:#d97706;font-weight:600">'+d.change_ip+'</span>':'0')+'</td>';
     h += '<td>'+(d.max_ip>0?'<span style="color:#dc2626;font-weight:600">'+d.max_ip+'</span>':'0')+'</td>';
@@ -761,9 +762,10 @@ function wdNapDanhGia() {
             for (var i = 0; i < o.length; i++) {
                 var d = r.data[o[i].getAttribute('data-wid')];
                 if (!d) { o[i].textContent = '–'; continue; }
-                if (!d.ngia && !d.tua) { o[i].innerHTML = '<span class="bp-sach">sạch</span>'; continue; }
+                if (!d.ngia && !d.tua && !d.ex) { o[i].innerHTML = '<span class="bp-sach">sạch</span>'; continue; }
                 var h = '', ten = { nang: 'NẶNG', vua: 'VỪA', nhe: 'NHẸ' }[d.muc] || '';
                 if (d.ngia) h += '<b class="bp-ngia" title="Bypass nguồn giả (nguồn gọi giả / referer lệch / công cụ bypass) — ' + d.ngia + ' lượt trong kỳ của lệnh này">🎭 ' + d.ngia + '</b>';
+                if (d.ex)   h += '<b class="bp-ngia" title="Dùng example.com/.org/.net (công cụ) — ' + d.ex + ' lượt trong kỳ, ' + (d.ex_tt || 0) + ' lượt được trả tiền">🧪 ' + d.ex + '</b>';
                 if (d.tua)  h += '<b class="bp-tua" title="Bypass tua giờ (tua đồng hồ bằng console / đòi mã khi chưa đủ giờ) — ' + d.tua + ' lượt trong kỳ của lệnh này">🕹 ' + d.tua + '</b>';
                 h += '<span class="bp-muc m-' + d.muc + '">' + ten + ' · ' + d.ty_le + '% / ' + d.view + ' view</span>';
                 o[i].innerHTML = h;

@@ -329,6 +329,31 @@ add_action( 'init', function () {
     update_option( 'sitetop_migration_wd_bypass_v1', time(), true ); // nạp sẵn: đọc ở mọi request (11/10/2026)
 }, 23 );
 
+/* 09/12/2026 — thêm ô nhớ số lượt dùng example.com cho cột "Đánh giá" bảng Lệnh rút.
+   NULL = chưa tính → sitetop_wd_danh_gia_bypass() tính lại một lần cho lệnh đó. */
+add_action( 'init', function () {
+    if ( get_option( 'sitetop_migration_wd_bypass_v2' ) ) return;
+    if ( ! get_option( 'sitetop_migration_wd_bypass_v1' ) ) return;   // chờ bản v1 xong trước
+    global $wpdb;
+    $bang = $wpdb->prefix . SITETOP_PREFIX . 'withdrawals';
+    $wpdb->hide_errors();
+    $cot = $wpdb->get_col( "SHOW COLUMNS FROM {$bang}" );
+    if ( empty( $cot ) ) { $wpdb->show_errors(); return; }
+    $them = array(
+        'bp_ex'    => "ALTER TABLE {$bang} ADD COLUMN bp_ex INT NULL DEFAULT NULL",
+        'bp_ex_tt' => "ALTER TABLE {$bang} ADD COLUMN bp_ex_tt INT NULL DEFAULT NULL",
+    );
+    foreach ( $them as $ten => $sql ) {
+        if ( ! in_array( $ten, $cot, true ) ) $wpdb->query( $sql );
+    }
+    $cot = $wpdb->get_col( "SHOW COLUMNS FROM {$bang}" );
+    $wpdb->show_errors();
+    foreach ( array_keys( $them ) as $ten ) {
+        if ( ! in_array( $ten, $cot, true ) ) return;
+    }
+    update_option( 'sitetop_migration_wd_bypass_v2', time(), true );
+}, 24 );
+
 /* ============================================================
    THÊM CỘT khong_doi_cd CHO BẢNG CAMP — chạy một lần, 04/10/2026
    Mặc định 0 nên MỌI camp đang chạy giữ nguyên hành vi cũ. Cờ option chỉ đặt khi SHOW COLUMNS
