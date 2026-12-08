@@ -278,6 +278,38 @@ if ( ! function_exists( 'sitetop_mt_bot_kieu2' ) ) {
         return (int) $c[1] < (int) sitetop_get_option( 'chan_mt_chrome_duoi', 155 );
     }
 }
+/* 09/12/2026 — CÔNG CỤ "Chrome 138 + example.com": mở widget trên example.com (trang mẫu, không ai thật
+   ghé), không gửi vân tay máy mt, nguồn trống, không chạm/cuộn. Từ 06/12 tới 08/12: 715 lượt, 34 tài khoản,
+   276 lượt ăn thưởng, khách bị trừ 582 lượt — lọt hết các lớp cũ vì không có mt. Chủ site: chặn cứng.
+   Gọi từ (Origin hoặc Referer) thuộc tên miền trong option chan_host_gia (mặc định example.com/.org/.net,
+   kể cả tên miền con) → dấu 'chac' cho PHIÊN, không khoá tài khoản/IP. Để trống option = tắt. */
+if ( ! function_exists( 'sitetop_host_gia_trung' ) ) {
+    function sitetop_host_gia_trung() {
+        $ds = trim( (string) sitetop_get_option( 'chan_host_gia', 'example.com|example.org|example.net' ) );
+        if ( $ds === '' ) return '';
+        foreach ( array( $_SERVER['HTTP_ORIGIN'] ?? '', $_SERVER['HTTP_REFERER'] ?? '' ) as $u ) {
+            $h = $u ? strtolower( (string) parse_url( (string) $u, PHP_URL_HOST ) ) : '';
+            if ( $h === '' ) continue;
+            foreach ( preg_split( '/[|\r\n,]+/', $ds ) as $mien ) {
+                $mien = strtolower( trim( $mien ) );
+                if ( $mien === '' ) continue;
+                if ( $h === $mien || substr( $h, -strlen( '.' . $mien ) ) === '.' . $mien ) return $h;
+            }
+        }
+        return '';
+    }
+}
+if ( ! function_exists( 'sitetop_host_gia_xu_ly' ) ) {
+    function sitetop_host_gia_xu_ly( $sid, $cong ) {
+        if ( (int) sitetop_get_option( 'nguon_gia_muc', 2 ) < 2 ) return false;
+        $h = sitetop_host_gia_trung();
+        if ( $h === '' ) return false;
+        set_transient( 'sitetop_nguongia_' . $sid, 'chac', 2 * HOUR_IN_SECONDS );
+        sitetop_ghi_vet( $sid, 'nguon_gia', 'loai=chac cong=' . $cong . '_host h=' . $h );
+        sitetop_canh_bao_nguon_gia( $sid, $cong . '_host', 'chac' );
+        return true;
+    }
+}
 /* Trúng mẫu → gắn dấu 'chac' cho phiên (các cổng sau đọc sitetop_nguon_gia_da_danh_dau) + vết + cảnh báo. */
 if ( ! function_exists( 'sitetop_mt_bot_xu_ly' ) ) {
     function sitetop_mt_bot_xu_ly( $sid, $cong ) {
@@ -724,6 +756,7 @@ function sitetop_ajax_get_code() {
     }
     // Khung trình duyệt tự động của bot (04/12) — xem sitetop_mt_bot_trung().
     if ( sitetop_mt_bot_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
+    if ( sitetop_host_gia_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     // Referer lệch Origin (24/09/2026) — CÙNG câu báo lỗi với lớp trên để không lộ luật nào đã bắt.
     if ( sitetop_ref_lech_xu_ly( $sid, 'xinma' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     $rate = sitetop_rate_limit_check('get_code');
@@ -1813,6 +1846,7 @@ function sitetop_ajax_widget_start_timer() {
     if ( sitetop_ref_lech_xu_ly( $sid, 'batgio' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
     // Khung trình duyệt tự động của bot (04/12) — dừng phiên TRƯỚC khi đếm. Xem sitetop_mt_bot_trung().
     if ( sitetop_mt_bot_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
+    if ( sitetop_host_gia_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
 
     $rate = sitetop_rate_limit_check('shortlink_click');
     if ( ! $rate['allowed'] ) wp_send_json_error('Rate limited');
@@ -2141,6 +2175,11 @@ function sitetop_ajax_widget_verify_access() {
        sid_gui: client có tự gửi session_id hay để máy chủ dò — cũng là một nét nhận dạng. */
     sitetop_ghi_vet( $visit->session_id, 'xacminh',
         'sid_gui=' . ( ! empty( $_POST['session_id'] ) ? 'co' : 'khong' ) );
+    // Widget chạy trên example.com = công cụ (09/12) — không cấp cờ url_matched.
+    if ( sitetop_host_gia_xu_ly( $visit->session_id, 'xacminh' ) ) {
+        $result['reason'] = 'nguon_gia';
+        wp_send_json_success( $result ); return;
+    }
 
     // Nguồn gọi giả: chặn ở ĐÂY là công cụ không lấy được cờ url_matched, tức không có mã.
     if ( sitetop_nguon_gia_xu_ly( $visit->session_id, 'xacminh' ) === 'chan' ) {
