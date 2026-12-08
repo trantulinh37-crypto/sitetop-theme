@@ -2299,12 +2299,13 @@ $current_domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
         var _stHanMb = -1;
         try { if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function(u){ if (u && u.quota) _stHanMb = Math.round(u.quota / 1048576); }).catch(function(){}); } catch(e) {}
         /* Lần 1 nói ẩn danh, lần 2 nói thường: ghi lại để đếm số lần bộ dò "chập chờn". */
-        function _stGhiLech(trinh){
+        function _stGhiLech(trinh, lan){
             try {
                 var fd = new FormData();
                 fd.append('action', 'sitetop_lech_an_danh');
                 fd.append('session_id', sessionId);
                 fd.append('trinh', trinh || '');
+                fd.append('cach', 'lan' + (lan || 2));   // lần dò nào ra thường
                 fd.append('han_mb', String(_stHanMb));
                 fetch(ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).catch(function(){});
             } catch(e) {}
@@ -2362,12 +2363,20 @@ $current_domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
                             var _tr = result.browserName || '';
                             var _laDoGio = /Chrome|Chromium|Edge|Opera|Brave/.test(_tr);
                             if(!_laDoGio){ _stChanAnDanh('thuvien', _tr); return; }
-                            setTimeout(function(){
-                                detectIncognito().then(function(r2){
-                                    if(r2.isPrivate){ _stChanAnDanh('thuvien2', _tr); }
-                                    else { console.log('lần 2 không ra ẩn danh → bỏ qua'); _stGhiLech(_tr); }
-                                }).catch(function(){});
-                            }, 600);
+                            /* 08/12/2026: nhật ký 2 ngày cho thấy trên Chrome Android 2 lần vẫn
+                               chưa đủ — 2/3 lượt bị khoá được chính trang chặn dò lại ra "thường"
+                               và tự gỡ ngay. Nay phải ra ẩn danh 3 LẦN LIÊN TIẾP mới khoá. */
+                            var _lanDo = 1;
+                            (function _doTiep(){
+                                setTimeout(function(){
+                                    detectIncognito().then(function(rn){
+                                        _lanDo++;
+                                        if(!rn.isPrivate){ console.log('lần ' + _lanDo + ' không ra ẩn danh → bỏ qua'); _stGhiLech(_tr, _lanDo); return; }
+                                        if(_lanDo >= 3){ _stChanAnDanh('thuvien3', _tr); return; }
+                                        _doTiep();
+                                    }).catch(function(){});
+                                }, 600);
+                            })();
                         }else{
                             console.log('>>> NORMAL MODE <<<');
                         }

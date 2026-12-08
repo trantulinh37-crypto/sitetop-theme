@@ -1591,7 +1591,7 @@ function sitetop_ajax_bao_an_danh() {
 
 /* 06/12/2026: NHẬT KÝ ẨN DANH — user báo "không dùng ẩn danh mà bị chặn".
    Ghi mỗi lần khoá / lần dò lệch / lần tự gỡ: trình duyệt, cách dò, hạn mức lưu trữ,
-   User-Agent rút gọn. Vừa ghi dấu vết vào lượt (dau_vet), vừa giữ 300 dòng gần nhất
+   User-Agent rút gọn. Vừa ghi dấu vết vào lượt (dau_vet), vừa giữ 2000 dòng gần nhất
    trong option sitetop_nhat_ky_an_danh (không autoload) để đếm nhanh. */
 function sitetop_an_danh_ghi( $loai, $sid = '' ) {
     $sach  = function( $v, $l ) { return substr( preg_replace( '/[^A-Za-z0-9_.\-]/', '', (string) $v ), 0, $l ); };
@@ -1609,7 +1609,7 @@ function sitetop_an_danh_ghi( $loai, $sid = '' ) {
         'tr' => $trinh, 'han' => $han, 'ua' => substr( $ua, 0, 160 ),
         'ip' => function_exists( 'sitetop_get_real_ip' ) ? sitetop_get_real_ip() : '',
     );
-    if ( count( $nk ) > 300 ) $nk = array_slice( $nk, -300 );
+    if ( count( $nk ) > 2000 ) $nk = array_slice( $nk, -2000 );   // 08/12: 300 dòng chỉ đủ ~6 giờ ở .net
     update_option( 'sitetop_nhat_ky_an_danh', $nk, false );
 }
 
