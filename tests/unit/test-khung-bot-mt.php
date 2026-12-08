@@ -5,7 +5,10 @@ $__km = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/shortlink
 $__km_a = strpos( $__km, 'function sitetop_mt_bot_trung(' );
 assert_true( $__km_a !== false, 'Co ham nhan dien khung bot' );
 $__km_fn = substr( $__km, $__km_a, strpos( $__km, "\n    }\n", $__km_a ) + 6 - $__km_a );
-$__km_ban = '<?php $GLOBALS["DS"]="sc1920x1080,wi1366x768"; function sitetop_get_option($k,$d){ return $GLOBALS["DS"]; } ' . $__km_fn . '
+$__km_k = strpos( $__km, 'function sitetop_mt_bot_kieu2(' );
+assert_true( $__km_k !== false, 'Co ham kieu2' );
+$__km_fn2 = substr( $__km, $__km_k, strpos( $__km, "\n    }\n", $__km_k ) + 6 - $__km_k );
+$__km_ban = '<?php $GLOBALS["DS"]="sc1920x1080,wi1366x768"; $GLOBALS["K2"]=1; function sitetop_get_option($k,$d){ if($k==="chan_mt_mau") return $GLOBALS["DS"]; if($k==="chan_mt_kieu2") return $GLOBALS["K2"]; return $d; } $_SERVER["HTTP_USER_AGENT"]="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"; ' . $__km_fn . $__km_fn2 . '
 $B="wd0,pfWin32,upWindows,sc1920x1080,wi1366x768,dp1,tzAsia/Bangkok,hc8,tp0,pl5,lg2,glANGLEIntelUHDGraphics";
 $o=array();
 $o["bot"]=array(sitetop_mt_bot_trung($B),"sc1920x1080,wi1366x768");
@@ -17,6 +20,18 @@ $o["wi1366x7680 khong nham"]=array(sitetop_mt_bot_trung("sc1920x1080,wi1366x7680
 $GLOBALS["DS"]=""; $o["tat"]=array(sitetop_mt_bot_trung($B),"");
 $GLOBALS["DS"]="sc1920x1080,wi1366x768|sc2560x1440,wi1280x720"; $o["nhieu mau"]=array(sitetop_mt_bot_trung("sc2560x1440,wi1280x720,dp1"),"sc2560x1440,wi1280x720");
 $GLOBALS["DS"]="sc1920x1080,wi1366x768\nwi1280x720"; $o["xuong dong"]=array(sitetop_mt_bot_trung("sc1600x900,wi1280x720"),"wi1280x720");
+$GLOBALS["DS"]="sc1920x1080,wi1366x768";
+$K="wd0,pfWin32,upWindows,sc1536x864,wi1520x742,dp1.25,tzAsia/Bangkok,hc8,tp0,pl5,lg2,glANGLEIntelIntelRIrisRXXeG";
+$o["kieu2 bot 1536"]=array(sitetop_mt_bot_trung($K),"kieu2");
+$o["kieu2 bot 2560"]=array(sitetop_mt_bot_trung("wd0,pfWin32,upWindows,sc2560x1440,wi2544x1298,dp1,tzAsia/Bangkok,hc16"),"kieu2");
+$o["kieu2 nguoi phong to wi=sc"]=array(sitetop_mt_bot_trung("wd0,pfWin32,upWindows,sc1920x1080,wi1920x945,dp1,tzAsia/Bangkok,hc8"),"");
+$o["kieu2 mui gio Saigon"]=array(sitetop_mt_bot_trung("wd0,pfWin32,upWindows,sc1920x1080,wi1904x973,dp1,tzAsia/Saigon,hc8"),"");
+$o["kieu2 khong Windows"]=array(sitetop_mt_bot_trung("wd0,pfMacIntel,up-,sc1536x864,wi1520x742,dp2,tzAsia/Bangkok"),"");
+$_SERVER["HTTP_USER_AGENT"]="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+$o["kieu2 Chrome moi"]=array(sitetop_mt_bot_trung($K),"");
+$_SERVER["HTTP_USER_AGENT"]="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36";
+$GLOBALS["K2"]=0; $o["kieu2 tat"]=array(sitetop_mt_bot_trung($K),"");
+$GLOBALS["K2"]=1; $GLOBALS["DS"]=""; $o["kieu2 van chay khi mau trong"]=array(sitetop_mt_bot_trung($K),"kieu2");
 echo json_encode($o);';
 $__km_f = sys_get_temp_dir() . '/st-km-' . getmypid() . '.php';
 file_put_contents( $__km_f, $__km_ban );

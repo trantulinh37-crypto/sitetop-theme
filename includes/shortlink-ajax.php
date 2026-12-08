@@ -244,14 +244,34 @@ if ( ! function_exists( 'sitetop_ua_chrome_cu_bi_chan' ) ) {
 if ( ! function_exists( 'sitetop_mt_bot_trung' ) ) {
     function sitetop_mt_bot_trung( $mt = null ) {
         $ds = trim( (string) sitetop_get_option( 'chan_mt_mau', 'sc1920x1080,wi1366x768' ) );
-        if ( $ds === '' ) return '';
         $mt = $mt === null ? (string) ( $_POST['mt'] ?? '' ) : (string) $mt;
         if ( $mt === '' ) return '';
+        if ( $ds === '' ) return sitetop_mt_bot_kieu2( $mt ) ? 'kieu2' : '';
         foreach ( preg_split( '/[|\r\n]+/', $ds ) as $mau ) {
             $mau = trim( $mau );
             if ( $mau !== '' && strpos( $mt, $mau ) !== false ) return $mau;
         }
+        if ( sitetop_mt_bot_kieu2( $mt ) ) return 'kieu2';
         return '';
+    }
+}
+/* 08/12/2026 — bot_vuot_link ĐỔI KHUNG: bỏ 1920x1080/1366x768, nay xoay nhiều cỡ màn (1536x864, 1920x1080,
+   1366x768, 2560x1440) nhưng cửa sổ LUÔN hẹp hơn màn đúng 16px (wi = sc − 16: cửa sổ đặt bằng cỡ màn, trừ
+   viền ẩn 8px mỗi bên của Windows — Chrome người thật phóng to thì wi = sc), múi giờ Asia/Bangkok, Chrome
+   cũ 136–150. Đo lại từ 04/12: .net khớp 36 lượt (29 Bypass + 7 lọt ăn tiền, 11 tài khoản, 0 hanhvi, 0 bước 2),
+   .one 17 lượt; người thật khớp 0 (2 lượt trùng khung đều Chrome ≥155 — loại nhờ vế Chrome).
+   Option chan_mt_kieu2: 1 bật (mặc định), 0 tắt. chan_mt_chrome_duoi: Chrome dưới số này mới tính (155). */
+if ( ! function_exists( 'sitetop_mt_bot_kieu2' ) ) {
+    function sitetop_mt_bot_kieu2( $mt, $ua = null ) {
+        if ( ! (int) sitetop_get_option( 'chan_mt_kieu2', 1 ) ) return false;
+        $mt = (string) $mt;
+        if ( strpos( $mt, 'pfWin32' ) === false ) return false;
+        if ( ! preg_match( '/(?:^|,)sc(\d+)x\d+,wi(\d+)x\d+/', $mt, $m ) ) return false;
+        if ( (int) $m[1] - (int) $m[2] !== 16 ) return false;
+        if ( ! preg_match( '/(?:^|,)tz([^,]+)/', $mt, $t ) || $t[1] !== 'Asia/Bangkok' ) return false;
+        $ua = $ua === null ? (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) : (string) $ua;
+        if ( ! preg_match( '#Chrome/(\d+)#', $ua, $c ) ) return false;
+        return (int) $c[1] < (int) sitetop_get_option( 'chan_mt_chrome_duoi', 155 );
     }
 }
 /* Trúng mẫu → gắn dấu 'chac' cho phiên (các cổng sau đọc sitetop_nguon_gia_da_danh_dau) + vết + cảnh báo. */
