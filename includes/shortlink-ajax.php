@@ -322,6 +322,36 @@ if ( ! function_exists( 'sitetop_mt_bot_xu_ly' ) ) {
         return true;
     }
 }
+/* XIN MÃ KHÔNG CÓ CÚ BẤM THẬT (09/12/2026, Bot Vượt Link khung Windows Chrome 158 1920×945 lọt lúc 13:11).
+   Widget bản mới gửi mt (thông tin máy) kèm ck (đo cú bấm nút lấy mã) trong CÙNG một lần gọi. Có mt mà
+   thiếu ck = widget thật nhưng nút KHÔNG được bấm — bot gọi thẳng hàm lấy mã. Đo 09/12: 22/4.565 lượt
+   có mt thiếu ck; thêm điều kiện cả phiên không có báo cáo hanhvi (chạm/cuộn) thì còn ~15, toàn tài khoản bot.
+   Widget cũ còn trong cache (không gửi mt) không bị đụng. Chặn THEO PHIÊN (dấu 'chac'), không khoá user/IP.
+   Tắt tức thì: option chan_thieu_ck = 0. */
+if ( ! function_exists( 'sitetop_thieu_ck_trung' ) ) {
+    function sitetop_thieu_ck_trung( $sid, $mt = null, $ck = null, $dau_vet = null ) {
+        if ( ! (int) sitetop_get_option( 'chan_thieu_ck', 1 ) ) return false;
+        $mt = $mt === null ? (string) ( $_POST['mt'] ?? '' ) : (string) $mt;
+        $ck = $ck === null ? (string) ( $_POST['ck'] ?? '' ) : (string) $ck;
+        if ( $mt === '' || $ck !== '' ) return false;
+        if ( $dau_vet === null ) {
+            global $wpdb;
+            $dau_vet = (string) $wpdb->get_var( $wpdb->prepare(
+                "SELECT dau_vet FROM {$wpdb->prefix}sitetop_shortlink_visits WHERE session_id = %s", $sid ) );
+        }
+        return strpos( (string) $dau_vet, 'hanhvi[' ) === false;
+    }
+}
+if ( ! function_exists( 'sitetop_thieu_ck_xu_ly' ) ) {
+    function sitetop_thieu_ck_xu_ly( $sid, $cong ) {
+        if ( (int) sitetop_get_option( 'nguon_gia_muc', 2 ) < 2 ) return false;
+        if ( ! sitetop_thieu_ck_trung( $sid ) ) return false;
+        set_transient( 'sitetop_nguongia_' . $sid, 'chac', 2 * HOUR_IN_SECONDS );
+        sitetop_ghi_vet( $sid, 'nguon_gia', 'loai=chac cong=' . $cong . '_ck' );
+        sitetop_canh_bao_nguon_gia( $sid, $cong . '_ck', 'chac' );
+        return true;
+    }
+}
 /* Cú bàn giao (fetch ngầm của trang nhiệm vụ) mà mang header "mở trang" — xem sitetop_ajax_task_handoff(). */
 if ( ! function_exists( 'sitetop_ban_giao_kieu_mo_trang' ) ) {
     function sitetop_ban_giao_kieu_mo_trang() {
@@ -757,6 +787,8 @@ function sitetop_ajax_get_code() {
     // Khung trình duyệt tự động của bot (04/12) — xem sitetop_mt_bot_trung().
     if ( sitetop_mt_bot_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     if ( sitetop_host_gia_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
+    // Xin mã không có cú bấm thật vào nút (09/12/2026) — xem sitetop_thieu_ck_trung().
+    if ( sitetop_thieu_ck_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     // Referer lệch Origin (24/09/2026) — CÙNG câu báo lỗi với lớp trên để không lộ luật nào đã bắt.
     if ( sitetop_ref_lech_xu_ly( $sid, 'xinma' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     $rate = sitetop_rate_limit_check('get_code');
