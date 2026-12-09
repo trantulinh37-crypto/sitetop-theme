@@ -285,11 +285,11 @@ $rows=array(
 function sitetop_get_customer_balance_amount($id){return $id===201?900000:1000;}
 $SL=function($nb,$po,$cs){return (object)array('noi_bo'=>$nb,'pool'=>$po,'tong'=>$nb+$po,'chot_som'=>$cs);};
 $wpdb->rules=array(array('/kc.cho_phep_nguon = 1\s+AND \(kc.start_date/',$rows),
-  array('/SUM\(\(step = \'verified\' OR customer_paid = 1\) AND shortlink_id <> 44\).*WHERE campaign_id = 11 AND created_at >= \'2026-10-07 00:00:00\' AND created_at < \'2026-10-08 00:00:00\'/s',$SL(3,0,0)),
+  array('/SUM\(customer_paid = 1 AND shortlink_id <> 44\).*WHERE campaign_id = 11 AND created_at >= \'2026-10-07 00:00:00\' AND created_at < \'2026-10-08 00:00:00\'/s',$SL(3,0,0)),
   array('/SUM\(.*WHERE campaign_id = 14 AND created_at >= /s',$SL(2,3,0)));
 $OPT['sitetop_widget_button_text']='TFT'; $OPT['sitetop_widget_color']='#47aaf5'; $OPT['sitetop_widget_icon']='https://sitetop.net/wp-content/themes/sitetop-theme/assets/img/widget-code-icon.png';
 $wpdb->log=array(); $out['camps']=sitetop_cn_camps_cho_pool(); $out['camps_completed_row']=(int)$rows[0]->completed;
-$out['camps_sql_loai_pool']=count(tim_log($wpdb,'/row:SELECT SUM\\(\\(step = \'verified\' OR customer_paid = 1\\) AND shortlink_id <> 44\\) AS noi_bo,.*WHERE campaign_id = 11 AND created_at >= /s'));
+$out['camps_sql_loai_pool']=count(tim_log($wpdb,'/row:SELECT SUM\\(customer_paid = 1 AND shortlink_id <> 44\\) AS noi_bo,.*WHERE campaign_id = 11 AND created_at >= /s'));
 // l2) số liệu chuẩn: có chốt sớm → kèm danh sách phiên; cờ kem_sids=false → không kéo danh sách
 $wpdb->rules[]=array('/SUM\(.*WHERE campaign_id = 15 AND created_at >= /s',$SL(10,20,2));
 $wpdb->rules[]=array('/SELECT session_id FROM wp_sitetop_shortlink_visits\s+WHERE campaign_id = 15 AND created_at >= .*customer_paid = 1 AND step <> \'verified\' AND verified_at IS NULL AND shortlink_id = 44/s',array('SIDCS000001','SIDCS000002'));

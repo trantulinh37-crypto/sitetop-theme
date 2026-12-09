@@ -13,7 +13,7 @@ $nonce = wp_create_nonce('sitetop_admin_nonce');
    số HÔM NAY lọc theo khoảng created_at thay cho DATE(created_at) để dùng chỉ mục — kết quả y hệt. */
 $total_verified = (int) sitetop_so_lieu_admin( 'ov_tong_view', 600, 'sitetop_tinh_ov_tong_view' );   // 27/11: cron tính sẵn
 $_kn_hom_nay = sitetop_khoang_ngay( $today );
-$today_verified = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE (step='verified' OR customer_paid=1) AND created_at >= %s AND created_at < %s", $_kn_hom_nay[0], $_kn_hom_nay[1]));
+$today_verified = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE customer_paid=1 AND created_at >= %s AND created_at < %s", $_kn_hom_nay[0], $_kn_hom_nay[1]));
 $total_customer_paid = (float) sitetop_so_lieu_admin( 'ov_khach_tra', 600, 'sitetop_tinh_ov_khach_tra' );
 $total_user_earned = (float) sitetop_so_lieu_admin( 'ov_user_kiem', 600, 'sitetop_tinh_ov_user_kiem' );
 ?>

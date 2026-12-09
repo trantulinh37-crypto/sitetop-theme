@@ -124,18 +124,18 @@ $cu = function ( $user_id ) use ( $wpdb, $prefix ) {
     $chart=array();
     for($i=29;$i>=0;$i--){
         $d=date('Y-m-d',strtotime("-{$i} days",strtotime(sitetop_current_time())));
-        $v=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND (v.step='verified' OR v.customer_paid=1) AND DATE(v.created_at)=%s",$user_id,$d));
+        $v=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND v.customer_paid=1 AND DATE(v.created_at)=%s",$user_id,$d));
         $spent=(float)$wpdb->get_var($wpdb->prepare("SELECT GREATEST(0, -COALESCE(SUM(amount),0)) FROM {$prefix}customer_transactions WHERE customer_id=%d AND type='campaign_view' AND DATE(created_at)=%s" /* 15/11/2026: đã chi tính RÒNG (gồm hoàn khi admin giảm Đã chạy) */,$user_id,$d));
         $chart[]=array('date'=>date('d/m',strtotime($d)),'views'=>$v,'spent'=>$spent);
     }
     $r['chart'] = $chart;
     $r['hom_nay'] = (int) $wpdb->get_var( $wpdb->prepare(
-        "SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND (v.step='verified' OR v.customer_paid=1) AND DATE(v.created_at)=%s", $user_id, $today ) );
+        "SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND v.customer_paid=1 AND DATE(v.created_at)=%s", $user_id, $today ) );
     $camp_per = 20; $camp_offset = 0;
     $my_campaigns = $wpdb->get_results( $wpdb->prepare(
         "SELECT kc.*, co.task_type,
-                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND (step='verified' OR customer_paid=1)) as total_completed,
-                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND (step='verified' OR customer_paid=1) AND DATE(created_at)=%s) as today_views
+                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND customer_paid=1) as total_completed,
+                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND customer_paid=1 AND DATE(created_at)=%s) as today_views
          FROM {$prefix}keyword_campaigns kc
          LEFT JOIN {$prefix}customer_orders co ON kc.order_id = co.id
          WHERE kc.customer_id = %d AND kc.status != 'deleted'
@@ -144,8 +144,8 @@ $cu = function ( $user_id ) use ( $wpdb, $prefix ) {
     $limit = 10; $offset = 0;
     $rows = $wpdb->get_results( $wpdb->prepare(
         "SELECT kc.*, co.task_type,
-                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND (step='verified' OR customer_paid=1)) as total_completed,
-                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND (step='verified' OR customer_paid=1) AND DATE(created_at)=%s) as today_views
+                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND customer_paid=1) as total_completed,
+                (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND customer_paid=1 AND DATE(created_at)=%s) as today_views
          FROM {$prefix}keyword_campaigns kc
          LEFT JOIN {$prefix}customer_orders co ON kc.order_id = co.id
          WHERE kc.customer_id = %d

@@ -185,7 +185,7 @@ function sitetop_sync_shortlink_counters() {
 
     $wpdb->query("UPDATE {$p}user_shortlinks sl SET
         total_clicks = (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id),
-        total_completed = (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id AND (step = 'verified' OR customer_paid = 1)),
+        total_completed = (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id AND customer_paid = 1),
         total_earnings = COALESCE((SELECT SUM(reward_amount) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id AND reward_paid = 1), 0)");
 }
 
@@ -198,7 +198,7 @@ function sitetop_sync_campaign_counters() {
        includes/dieu-chinh-da-chay.php). Trước đây câu này chỉ đếm lượt thật nên cron hằng
        ngày xoá mất phần cộng thêm dù khách ĐÃ bị trừ tiền cho phần đó (lỗi 15→16/11). */
     $wpdb->query("UPDATE {$p}keyword_campaigns kc SET
-        completed = GREATEST(0, (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE campaign_id = kc.id AND (step = 'verified' OR customer_paid = 1))
+        completed = GREATEST(0, (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE campaign_id = kc.id AND customer_paid = 1)
             + COALESCE((SELECT CAST(o.option_value AS SIGNED) FROM {$wpdb->options} o WHERE o.option_name = CONCAT('sitetop_dc_chay_', kc.id)), 0)),
         total_earnings = COALESCE((SELECT SUM(reward_amount) FROM {$p}shortlink_visits WHERE campaign_id = kc.id AND reward_paid = 1), 0)");
 }
@@ -211,7 +211,7 @@ function sitetop_sync_campaign_counters() {
    chốt xong, nên step 'verified' bị ghi đè ngược. Tiền hai đầu vẫn đúng — đo 25/09 trên
    production: 3.466/3.466 lượt có ĐỦ giao dịch thưởng cho user VÀ giao dịch trừ tiền
    khách, khớp từng đồng; view của camp cũng đếm đủ vì mọi câu đếm dùng
-   (step='verified' OR customer_paid=1). Chỉ cái NHÃN và cột Tổng thu nhập sai.
+   customer_paid=1. Chỉ cái NHÃN và cột Tổng thu nhập sai.
 
    CHỈ NẮN PHẦN KHÔNG LÀM LỆCH BẤT KỲ CON SỐ NÀO:
    - customer_paid = 1  → lượt này ĐÃ được đếm là view rồi (nhờ vế OR), nên đổi step về

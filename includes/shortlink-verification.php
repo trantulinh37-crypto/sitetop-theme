@@ -314,7 +314,7 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
         $today_check = date( 'Y-m-d', strtotime( sitetop_current_time() ) );
         $ip_changed_today = (int) $wpdb->get_var( $wpdb->prepare(
             "SELECT COUNT(*) FROM {$p}shortlink_visits
-             WHERE ip_address = %s AND ip_changed = 1 AND (step = 'verified' OR customer_paid = 1) AND DATE(created_at) = %s",
+             WHERE ip_address = %s AND ip_changed = 1 AND customer_paid = 1 AND DATE(created_at) = %s",
             $ip, $today_check
         ));
         if ( $ip_changed_today > 0 ) {
@@ -351,7 +351,7 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
         $ip_camp_today = (int) $wpdb->get_var( $wpdb->prepare(
             "SELECT COUNT(*) FROM {$p}shortlink_visits
              WHERE ip_address = %s AND campaign_id = %d
-             AND (step = 'verified' OR customer_paid = 1) AND DATE(created_at) = %s
+             AND customer_paid = 1 AND DATE(created_at) = %s
              AND id != %d",
             $ip, $visit->campaign_id, $today, $visit->id
         ));
@@ -566,7 +566,7 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
     if ( $visit->camp_id && $visit->daily_traffic > 0 ) {
         $daily_completed = (int) $wpdb->get_var( $wpdb->prepare(
             "SELECT COUNT(*) FROM {$p}shortlink_visits
-             WHERE campaign_id = %d AND (step = 'verified' OR customer_paid = 1) AND DATE(created_at) = %s",
+             WHERE campaign_id = %d AND customer_paid = 1 AND DATE(created_at) = %s",
             $visit->camp_id, $today
         ));
         if ( function_exists( 'sitetop_dc_hn_cua_camp' ) ) $daily_completed = max( 0, $daily_completed + sitetop_dc_hn_cua_camp( $visit->camp_id, $today ) ); // + view hôm nay admin điều chỉnh (15/11/2026)
@@ -641,7 +641,7 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
         if ( $visit->camp_id && $visit->daily_traffic > 0 ) {
             $recheck_daily = (int) $wpdb->get_var( $wpdb->prepare(
                 "SELECT COUNT(*) FROM {$p}shortlink_visits
-                 WHERE campaign_id = %d AND (step = 'verified' OR customer_paid = 1) AND DATE(created_at) = %s",
+                 WHERE campaign_id = %d AND customer_paid = 1 AND DATE(created_at) = %s",
                 $visit->camp_id, $today
             ));
             if ( $recheck_daily >= $visit->daily_traffic ) {

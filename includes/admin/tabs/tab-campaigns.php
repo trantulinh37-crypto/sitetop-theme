@@ -289,7 +289,7 @@ if ( $_ca_ids ) {
     $_kn_camp = sitetop_khoang_ngay( $today_camp_date );
     foreach ( (array) $wpdb->get_results( $wpdb->prepare(
         "SELECT campaign_id, COUNT(*) AS n, SUM(shortlink_id = %d) AS tu_one FROM {$prefix}shortlink_visits
-         WHERE created_at >= %s AND created_at < %s AND (step='verified' OR customer_paid=1)
+         WHERE created_at >= %s AND created_at < %s AND customer_paid=1
            AND campaign_id IN (" . implode( ',', $_ca_ids ) . ")
          GROUP BY campaign_id", $_sl_pool > 0 ? $_sl_pool : -1, $_kn_camp[0], $_kn_camp[1] ) ) as $_r ) { $_ca_hom_nay[ (int) $_r->campaign_id ] = (int) $_r->n; $_ca_tu_one[ (int) $_r->campaign_id ] = (int) $_r->tu_one; }
 }
@@ -301,7 +301,7 @@ $_ca_tong_tu_one = array();
 if ( $_sl_pool > 0 ) {
     $_chia = array(); foreach ( $rows as $row ) if ( ! empty( $row->cho_phep_nguon ) ) $_chia[] = (int) $row->id;
     if ( $_chia ) foreach ( (array) $wpdb->get_results( $wpdb->prepare(
-        "SELECT campaign_id, COUNT(*) AS n FROM {$prefix}shortlink_visits WHERE shortlink_id = %d AND campaign_id IN (" . implode( ',', $_chia ) . ") AND (step='verified' OR customer_paid=1) GROUP BY campaign_id",
+        "SELECT campaign_id, COUNT(*) AS n FROM {$prefix}shortlink_visits WHERE shortlink_id = %d AND campaign_id IN (" . implode( ',', $_chia ) . ") AND customer_paid=1 GROUP BY campaign_id",
         $_sl_pool ) ) as $_r ) $_ca_tong_tu_one[ (int) $_r->campaign_id ] = (int) $_r->n;
 }
 foreach ( $rows as $row ) $row->tong_tu_one = $_ca_tong_tu_one[ (int) $row->id ] ?? 0;
@@ -309,7 +309,7 @@ foreach ( $rows as $row ) $row->tong_tu_one = $_ca_tong_tu_one[ (int) $row->id ]
 $_cn_tong_pool = array();
 if ( function_exists( 'sitetop_cn_la_camp_nguon' ) ) {
     $_cn_ids = array(); foreach ( $rows as $_r0 ) if ( sitetop_cn_la_camp_nguon( $_r0 ) ) $_cn_ids[] = (int) $_r0->id;
-    if ( $_cn_ids ) foreach ( (array) $wpdb->get_results( "SELECT campaign_id, COUNT(*) AS n FROM {$prefix}shortlink_visits WHERE campaign_id IN (" . implode( ',', $_cn_ids ) . ") AND (step='verified' OR customer_paid=1) GROUP BY campaign_id" ) as $_r1 ) $_cn_tong_pool[ (int) $_r1->campaign_id ] = (int) $_r1->n;
+    if ( $_cn_ids ) foreach ( (array) $wpdb->get_results( "SELECT campaign_id, COUNT(*) AS n FROM {$prefix}shortlink_visits WHERE campaign_id IN (" . implode( ',', $_cn_ids ) . ") AND customer_paid=1 GROUP BY campaign_id" ) as $_r1 ) $_cn_tong_pool[ (int) $_r1->campaign_id ] = (int) $_r1->n;
 }
 $wpdb->suppress_errors(false);
 
@@ -337,11 +337,11 @@ $camp_active = isset($counts['active']) ? (int)$counts['active']->cnt : 0;
 $camp_pending = isset($counts['pending']) ? (int)$counts['pending']->cnt : 0;
 $today_camp = date('Y-m-d', strtotime(sitetop_current_time()));
 $_kn_camp2 = sitetop_khoang_ngay( $today_camp );
-$camp_today_completed = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE (step='verified' OR customer_paid=1) AND created_at >= %s AND created_at < %s", $_kn_camp2[0], $_kn_camp2[1]));
+$camp_today_completed = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE customer_paid=1 AND created_at >= %s AND created_at < %s", $_kn_camp2[0], $_kn_camp2[1]));
 $camp_today_total = (int) $wpdb->get_var("SELECT COALESCE(SUM(daily_traffic), 0) FROM {$prefix}keyword_campaigns WHERE status = 'active'");
 $month_start_camp = date('Y-m-01', strtotime(sitetop_current_time()));
 $camp_month = (int) sitetop_so_lieu_admin( 'ca_thang_' . substr( $month_start_camp, 0, 7 ), 300, function () use ( $wpdb, $prefix, $month_start_camp ) {
-    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE (step='verified' OR customer_paid=1) AND created_at >= %s", $month_start_camp));
+    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE customer_paid=1 AND created_at >= %s", $month_start_camp));
 } );
 $camp_total_completed = (int) $wpdb->get_var("SELECT COALESCE(SUM(completed),0) FROM {$prefix}keyword_campaigns");
 ?>

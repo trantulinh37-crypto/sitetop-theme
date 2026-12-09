@@ -116,7 +116,7 @@ function sitetop_auto_delete_old_customers() {
  * SỐ VIEW HỢP LỆ CỦA MỘT CHIẾN DỊCH TRONG MỘT NGÀY — khu vực khách hàng (25/09/2026).
  *
  * Dùng ĐÚNG công thức thống kê sẵn có của khu vực khách, không tự nghĩ công thức mới:
- * `(step='verified' OR customer_paid=1)` lọc theo `DATE(created_at)` — y hệt ô "Hôm nay"
+ * `customer_paid=1` lọc theo `DATE(created_at)` — y hệt ô "Hôm nay"
  * trong bảng chiến dịch (page-customer-dashboard.php) và ô today_views của
  * sitetop_customer_get_campaign. Nhờ vậy số ở bộ lọc mới không bao giờ lệch với số khách
  * vẫn thấy hằng ngày.
@@ -149,6 +149,6 @@ function sitetop_customer_camp_views_ngay( $customer_id, $campaign_id, $ngay ) {
 
     return (int) $wpdb->get_var( $wpdb->prepare(
         "SELECT COUNT(*) FROM {$prefix}shortlink_visits
-          WHERE campaign_id = %d AND (step='verified' OR customer_paid=1) AND DATE(created_at) = %s",
+          WHERE campaign_id = %d AND customer_paid=1 AND DATE(created_at) = %s",
         $campaign_id, $ngay ) );
 }

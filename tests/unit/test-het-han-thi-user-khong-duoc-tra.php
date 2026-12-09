@@ -104,5 +104,5 @@ assert_true( strpos( $__hh_tab, "AND v.step != 'verified' AND NOT ({\$da_chot_sq
 assert_true( strpos( $__hh_tab, "SUM(CASE WHEN step != 'verified' AND step <> 'rejected' AND verified_at IS NULL AND reward_paid = 0 AND created_at <= %s THEN 1 ELSE 0 END) as expired" ) !== false,
     'O dem "Het han" phai loai luot da chot' );
 // Phía khách hàng giữ nguyên: ô đếm view vẫn theo công thức cũ.
-assert_true( strpos( $__hh_tab, "SUM(CASE WHEN step='verified' OR customer_paid=1 THEN 1 ELSE 0 END) as completed" ) !== false,
+assert_true( strpos( $__hh_tab, "SUM(CASE WHEN customer_paid=1 THEN 1 ELSE 0 END) as completed" ) !== false,
     'O dem view cua khach PHAI giu nguyen cong thuc cu' );

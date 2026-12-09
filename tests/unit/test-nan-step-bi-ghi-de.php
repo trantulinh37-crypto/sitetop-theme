@@ -41,8 +41,8 @@ assert_true( substr_count( $__ns_cron, "SUM(reward_amount) FROM {\$p}shortlink_v
           && substr_count( $__ns_cron, "SUM(reward_amount) FROM {\$p}shortlink_visits WHERE campaign_id = kc.id AND reward_paid = 1" ) === 1,
     'Ca hai cong thuc tien deu tinh theo reward_paid = 1' );
 // Đếm LƯỢT thì giữ nguyên công thức cũ — đây là chỗ giữ cho view/ngân sách không lệch.
-assert_true( substr_count( $__ns_cron, "(step = 'verified' OR customer_paid = 1)" ) === 2,
-    'Cong thuc DEM LUOT phai giu nguyen (verified HOAC khach da tra)' );
+assert_true( strpos( $__ns_cron, "shortlink_id = sl.id AND customer_paid = 1)" ) !== false && strpos( $__ns_cron, "campaign_id = kc.id AND customer_paid = 1)" ) !== false,
+    'Cong thuc DEM LUOT: chi luot khach da tra (09/12/2026)' );
 
 /* ---- 3. Câu nắn dữ liệu: chạy thật trên SQLite ---- */
 assert_true( preg_match( '#"(UPDATE \{\$bang\}\s+SET step = \'verified\'.*?LIMIT 500)"#s', $__ns_cron, $__ns_m ) === 1,

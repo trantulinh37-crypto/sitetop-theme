@@ -52,13 +52,13 @@ $dem = function ( $sql, $a ) use ( $db ) { $s = $db->prepare( $sql ); $s->execut
 foreach ( array( '2026-10-10', '2026-10-11', '2026-10-12', '2026-10-31', '2026-11-01', '2026-12-31', '2027-01-01' ) as $n ) {
     $k = sitetop_khoang_ngay( $n );
     $out['dem'][ $n ] = array(
-        'cu'  => $dem( "SELECT COUNT(*) FROM v WHERE (step='verified' OR customer_paid=1) AND DATE(created_at)=?", array( $n ) ),
-        'moi' => $dem( "SELECT COUNT(*) FROM v WHERE (step='verified' OR customer_paid=1) AND created_at >= ? AND created_at < ?", $k ),
+        'cu'  => $dem( "SELECT COUNT(*) FROM v WHERE customer_paid=1 AND DATE(created_at)=?", array( $n ) ),
+        'moi' => $dem( "SELECT COUNT(*) FROM v WHERE customer_paid=1 AND created_at >= ? AND created_at < ?", $k ),
     );
     $cu = array();
-    foreach ( array( 5, 6, 7, 8 ) as $c ) $cu[ $c ] = $dem( "SELECT COUNT(*) FROM v WHERE campaign_id=? AND (step='verified' OR customer_paid=1) AND DATE(created_at)=?", array( $c, $n ) );
+    foreach ( array( 5, 6, 7, 8 ) as $c ) $cu[ $c ] = $dem( "SELECT COUNT(*) FROM v WHERE campaign_id=? AND customer_paid=1 AND DATE(created_at)=?", array( $c, $n ) );
     $moi = array( 5 => 0, 6 => 0, 7 => 0, 8 => 0 );
-    $s = $db->prepare( "SELECT campaign_id, COUNT(*) AS n FROM v WHERE created_at >= ? AND created_at < ? AND (step='verified' OR customer_paid=1) AND campaign_id IN (5,6,7,8) GROUP BY campaign_id" );
+    $s = $db->prepare( "SELECT campaign_id, COUNT(*) AS n FROM v WHERE created_at >= ? AND created_at < ? AND customer_paid=1 AND campaign_id IN (5,6,7,8) GROUP BY campaign_id" );
     $s->execute( $k );
     foreach ( $s->fetchAll( PDO::FETCH_ASSOC ) as $r ) $moi[ (int) $r['campaign_id'] ] = (int) $r['n'];
     $out['camp'][ $n ] = array( 'cu' => $cu, 'moi' => $moi );
@@ -134,10 +134,10 @@ assert_true( strpos( $__td_ov, '$today_verified = (int) $wpdb->get_var' ) !== fa
 
 $__td_rows = substr( $__td_ca, (int) strpos( $__td_ca, '$rows = $wpdb->get_results($wpdb->prepare(' ), 600 );
 assert_true( strpos( $__td_rows, 'shortlink_visits' ) === false, 'Chien dich: cau lay danh sach camp KHONG con truy van con dem visits tung camp' );
-assert_true( strpos( $__td_ca, "WHERE created_at >= %s AND created_at < %s AND (step='verified' OR customer_paid=1)\n           AND campaign_id IN (" ) !== false
+assert_true( strpos( $__td_ca, "WHERE created_at >= %s AND created_at < %s AND customer_paid=1\n           AND campaign_id IN (" ) !== false
           && strpos( $__td_ca, '$_kn_camp = sitetop_khoang_ngay( $today_camp_date );' ) !== false, 'Chien dich: truy van gop dung DIEU KIEN cu (verified hoac khach da tra) trong khoang hom nay' );
 assert_true( strpos( $__td_ca, "AND created_at >= %s AND created_at < %s\", \$_kn_camp2[0], \$_kn_camp2[1]" ) !== false, 'Chien dich: the "Hoan thanh hom nay" loc khoang ngay' );
-assert_true( strpos( $__td_ov, "WHERE (step='verified' OR customer_paid=1) AND created_at >= %s AND created_at < %s\", \$_kn_hom_nay[0], \$_kn_hom_nay[1]" ) !== false, 'Tong quan: so hom nay loc khoang ngay, cung dieu kien' );
+assert_true( strpos( $__td_ov, "WHERE customer_paid=1 AND created_at >= %s AND created_at < %s\", \$_kn_hom_nay[0], \$_kn_hom_nay[1]" ) !== false, 'Tong quan: so hom nay loc khoang ngay, cung dieu kien' );
 assert_true( strpos( $__td_ca, 'foreach ( $rows as $row ) $row->today_views = $_ca_hom_nay[ (int) $row->id ] ?? 0;' ) !== false
           && strpos( $__td_ca, 'intval($row->today_views ?? 0)' ) !== false, 'Chien dich: today_views gan lai tu truy van gop, cot hien thi doc dung truong' );
 

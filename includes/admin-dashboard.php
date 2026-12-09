@@ -26,8 +26,8 @@ function sitetop_ajax_admin_stats() {
     $today = date('Y-m-d', strtotime(sitetop_current_time()));
     wp_send_json_success(array(
         'total_links'        => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}user_shortlinks"),
-        'total_clicks'       => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}shortlink_visits WHERE (step='verified' OR customer_paid=1)"),
-        'today_clicks'       => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}shortlink_visits WHERE (step='verified' OR customer_paid=1) AND DATE(created_at)=%s", $today)),
+        'total_clicks'       => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}shortlink_visits WHERE customer_paid=1"),
+        'today_clicks'       => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}shortlink_visits WHERE customer_paid=1 AND DATE(created_at)=%s", $today)),
         'active_campaigns'   => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}keyword_campaigns WHERE status='active'"),
         'total_paid'         => (float) $wpdb->get_var("SELECT COALESCE(SUM(amount),0) FROM {$p}transactions WHERE type='shortlink_reward'"),
         'today_paid'         => (float) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(amount),0) FROM {$p}transactions WHERE type='shortlink_reward' AND DATE(created_at)=%s", $today)),
@@ -75,7 +75,7 @@ function sitetop_so_lieu_admin( $khoa, $giay, $tinh ) {
    tốn CSDL. ?lam_moi=1 vẫn tính lại ngay như cũ. */
 function sitetop_tinh_ov_tong_view() {
     global $wpdb; $p = $wpdb->prefix . 'sitetop_';
-    return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}shortlink_visits WHERE (step='verified' OR customer_paid=1)" );
+    return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}shortlink_visits WHERE customer_paid=1" );
 }
 function sitetop_tinh_ov_khach_tra() {
     global $wpdb; $p = $wpdb->prefix . 'sitetop_';
@@ -91,7 +91,7 @@ function sitetop_tinh_vi_the() {
     $moc = date( 'Y-m-d H:i:s', strtotime( sitetop_current_time() ) - $het );
     return $wpdb->get_row( $wpdb->prepare(
         "SELECT COUNT(*) as total,
-            SUM(CASE WHEN step='verified' OR customer_paid=1 THEN 1 ELSE 0 END) as completed,
+            SUM(CASE WHEN customer_paid=1 THEN 1 ELSE 0 END) as completed,
             SUM(CASE WHEN step != 'verified' AND step <> 'rejected' AND verified_at IS NULL AND reward_paid = 0 AND created_at <= %s THEN 1 ELSE 0 END) as expired,
             SUM(CASE WHEN is_bypass=1 THEN 1 ELSE 0 END) as bypass
          FROM {$p}shortlink_visits", $moc
@@ -148,12 +148,12 @@ function sitetop_gan_so_view_camp( $rows, $ngay ) {
         $in = implode( ',', array_keys( $ids ) );
         foreach ( (array) $wpdb->get_results(
             "SELECT campaign_id, COUNT(*) AS n FROM {$p}shortlink_visits
-             WHERE campaign_id IN ($in) AND (step='verified' OR customer_paid=1)
+             WHERE campaign_id IN ($in) AND customer_paid=1
              GROUP BY campaign_id" ) as $r ) $tong[ (int) $r->campaign_id ] = (int) $r->n;
         $kn = sitetop_khoang_ngay( $ngay );
         foreach ( (array) $wpdb->get_results( $wpdb->prepare(
             "SELECT campaign_id, COUNT(*) AS n FROM {$p}shortlink_visits
-             WHERE campaign_id IN ($in) AND created_at >= %s AND created_at < %s AND (step='verified' OR customer_paid=1)
+             WHERE campaign_id IN ($in) AND created_at >= %s AND created_at < %s AND customer_paid=1
              GROUP BY campaign_id", $kn[0], $kn[1] ) ) as $r ) $hom_nay[ (int) $r->campaign_id ] = (int) $r->n;
     }
     foreach ( (array) $rows as $c ) {
@@ -180,7 +180,7 @@ function sitetop_bieu_do_khach( $customer_id, $bay_gio ) {
         if ( $cids ) {
             foreach ( (array) $wpdb->get_results( $wpdb->prepare(
                 "SELECT DATE(created_at) AS d, COUNT(*) AS n FROM {$p}shortlink_visits
-                 WHERE campaign_id IN (" . implode( ',', $cids ) . ") AND created_at >= %s AND created_at < %s AND (step='verified' OR customer_paid=1)
+                 WHERE campaign_id IN (" . implode( ',', $cids ) . ") AND created_at >= %s AND created_at < %s AND customer_paid=1
                  GROUP BY DATE(created_at)", $tu[0], $den[1] ) ) as $r ) $views[ $r->d ] = (int) $r->n;
         }
         foreach ( (array) $wpdb->get_results( $wpdb->prepare(
@@ -228,7 +228,7 @@ function sitetop_ajax_admin_chart_data() {
     $daily = sitetop_so_lieu_admin( 'chart_' . $month . '_' . md5( (string) $_R ), $_thang_nay ? 300 : 21600, function () use ( $wpdb, $p, $_R, $range_start, $range_end ) { return $wpdb->get_results($wpdb->prepare(
         "SELECT DATE(v.created_at) as d,
                 COUNT(*) as total_visits,
-                SUM(v.step='verified' OR v.customer_paid=1) as verified,
+                SUM(v.customer_paid=1) as verified,
                 COALESCE(SUM(CASE WHEN v.customer_paid=1 THEN COALESCE(kc.price_per_view, v.reward_amount * {$_R}) ELSE 0 END),0) as customer_paid_amount,
                 COALESCE(SUM(CASE WHEN v.reward_paid=1 THEN v.reward_amount ELSE 0 END),0) as user_earned
          FROM {$p}shortlink_visits v
@@ -844,7 +844,7 @@ function sitetop_compute_user_fraud_stats($uid, $period_start = '1970-01-01 00:0
 
     $views = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM {$p}shortlink_visits{$hint}
-         WHERE user_id=%d AND (step='verified' OR customer_paid=1)
+         WHERE user_id=%d AND customer_paid=1
          AND created_at > %s AND created_at <= %s",
         $uid, $period_start, $period_end));
 
@@ -1389,7 +1389,7 @@ function sitetop_ajax_admin_fraud_check() {
             $user_id, $wid));
         if (!$prev_wd_at) {
             $prev_wd_at = $wpdb->get_var($wpdb->prepare(
-                "SELECT MIN(created_at) FROM {$p}shortlink_visits WHERE user_id=%d AND (step='verified' OR customer_paid=1)", $user_id));
+                "SELECT MIN(created_at) FROM {$p}shortlink_visits WHERE user_id=%d AND customer_paid=1", $user_id));
         }
         $period_start = $prev_wd_at ?: '1970-01-01 00:00:00';
     }
@@ -1452,7 +1452,7 @@ function sitetop_ajax_admin_user_stats() {
     $monthly = $wpdb->get_results($wpdb->prepare(
         "SELECT DATE_FORMAT(created_at, '%%m/%%Y') as month,
                 COUNT(*) as total_load,
-                SUM(CASE WHEN step='verified' OR customer_paid=1 THEN 1 ELSE 0 END) as views,
+                SUM(CASE WHEN customer_paid=1 THEN 1 ELSE 0 END) as views,
                 COALESCE(SUM(CASE WHEN step='verified' AND reward_paid=1 THEN reward_amount ELSE 0 END),0) as earned
          FROM {$p}shortlink_visits WHERE user_id=%d
          GROUP BY DATE_FORMAT(created_at, '%%Y-%%m')

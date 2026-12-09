@@ -5,7 +5,7 @@
    ĐÚNG logic thống kê sẵn có, không đổi gì khác.
 
    Bốn điều canh, chạy HÀM THẬT với $wpdb giả:
-   1. CÔNG THỨC phải y hệt ô "Hôm nay" đang dùng: (step='verified' OR customer_paid=1) lọc theo
+   1. CÔNG THỨC phải y hệt ô "Hôm nay" đang dùng: customer_paid=1 lọc theo
       DATE(created_at). Lệch công thức là hai chỗ ra hai số, khách mất lòng tin ngay.
    2. CHỦ QUYỀN: camp của khách khác -> trả null và TUYỆT ĐỐI không chạy câu đếm.
    2b. CAMP ĐÃ XOÁ -> cũng không tra được (chủ site chốt 25/09: xoá là biến mất). Chốt phải nằm
@@ -69,7 +69,7 @@ assert_equals( 137, $__tk_kq, 'Camp cua chinh khach + ngay hop le -> tra dung so
 $__tk_dem = '';
 foreach ( $__tk_cau as $__tk_c ) if ( strpos( $__tk_c, 'shortlink_visits' ) !== false ) { $__tk_dem = preg_replace( '/\s+/', ' ', $__tk_c ); break; }
 assert_true( $__tk_dem !== '', 'Phai co cau dem tren shortlink_visits' );
-assert_true( strpos( $__tk_dem, "(step='verified' OR customer_paid=1)" ) !== false,
+assert_true( strpos( $__tk_dem, "customer_paid=1" ) !== false,
     'SONG CON: phai dung DUNG cong thuc cua o "Hom nay" — (step=verified OR customer_paid=1). Cau: ' . substr( $__tk_dem, 0, 150 ) );
 assert_true( strpos( $__tk_dem, "DATE(created_at) = '2026-09-24'" ) !== false,
     'Phai loc theo DATE(created_at) dung ngay duoc chon' );

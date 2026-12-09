@@ -50,10 +50,10 @@ if ( is_array( $L ) ) {
     assert_equals( array( false, 0 ), $L['khong_ai'], 'Khong co admin dung → khong chay cau SQL nao' );
     assert_equals( true, $L['co_admin'][0], 'Co admin dung → tinh san' );
     assert_equals( array(
-        "SELECT COUNT(*) FROM wp_sitetop_shortlink_visits WHERE (step='verified' OR customer_paid=1)",
+        "SELECT COUNT(*) FROM wp_sitetop_shortlink_visits WHERE customer_paid=1",
         "SELECT GREATEST(0, -COALESCE(SUM(amount),0)) FROM wp_sitetop_customer_transactions WHERE type='campaign_view'",
         "SELECT COALESCE(SUM(amount),0) FROM wp_sitetop_transactions WHERE type='shortlink_reward'",
-        "SELECT COUNT(*) as total, SUM(CASE WHEN step='verified' OR customer_paid=1 THEN 1 ELSE 0 END) as completed, SUM(CASE WHEN step != 'verified' AND step <> 'rejected' AND verified_at IS NULL AND reward_paid = 0 AND created_at <= '2026-11-27 11:50:00' THEN 1 ELSE 0 END) as expired, SUM(CASE WHEN is_bypass=1 THEN 1 ELSE 0 END) as bypass FROM wp_sitetop_shortlink_visits",
+        "SELECT COUNT(*) as total, SUM(CASE WHEN customer_paid=1 THEN 1 ELSE 0 END) as completed, SUM(CASE WHEN step != 'verified' AND step <> 'rejected' AND verified_at IS NULL AND reward_paid = 0 AND created_at <= '2026-11-27 11:50:00' THEN 1 ELSE 0 END) as expired, SUM(CASE WHEN is_bypass=1 THEN 1 ELSE 0 END) as bypass FROM wp_sitetop_shortlink_visits",
     ), $L['co_admin'][1], 'Bon cau SQL y het ban cu (vi_the: moc het han = gio VN - thoi han luot)' );
     assert_equals( array( 'sitetop_sl_ov_tong_view' => 900, 'sitetop_sl_ov_khach_tra' => 900, 'sitetop_sl_ov_user_kiem' => 900, 'sitetop_sl_vi_the' => 900 ), $L['co_admin'][2], 'Dat 4 khoa cu, han 15 phut (> chu ky cron)' );
     assert_equals( 'CU', $L['vi_loi'], 'Loi CSDL o vi_the → giu so cu' );

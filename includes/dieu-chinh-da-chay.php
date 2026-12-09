@@ -144,7 +144,7 @@ add_action( 'wp_ajax_sitetop_admin_sua_da_chay', function () {
     if ( $hom_nay ) {
         $kn = array( $hn_ngay . ' 00:00:00', date( 'Y-m-d', strtotime( $hn_ngay . ' +1 day' ) ) . ' 00:00:00' );   // khoảng hôm nay (.one không có sitetop_khoang_ngay)
         $hn_that = (int) $wpdb->get_var( $wpdb->prepare(
-            "SELECT COUNT(*) FROM {$p}shortlink_visits WHERE campaign_id = %d AND created_at >= %s AND created_at < %s AND (step='verified' OR customer_paid=1)",
+            "SELECT COUNT(*) FROM {$p}shortlink_visits WHERE campaign_id = %d AND created_at >= %s AND created_at < %s AND customer_paid=1",
             $id, $kn[0], $kn[1] ) );
         $hn_sau = $hn_that + sitetop_dc_hn_cua_camp( $id, $hn_ngay ) + $delta;
         if ( $hn_sau < 0 ) { $wpdb->query( 'ROLLBACK' ); wp_send_json_error( 'View hôm nay không thể âm' ); }

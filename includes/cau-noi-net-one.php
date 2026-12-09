@@ -424,9 +424,9 @@ function sitetop_cn_so_lieu_nguon( $camp_id, $daily, $completed = 0, $kem_sids =
     $sl   = (int) get_option( 'sitetop_cn_pool_shortlink', 0 );
     if ( $sl <= 0 ) $sl = -1;
     $r = $wpdb->get_row( $wpdb->prepare(
-        "SELECT SUM((step = 'verified' OR customer_paid = 1) AND shortlink_id <> %d) AS noi_bo,
-                SUM((step = 'verified' OR customer_paid = 1) AND shortlink_id = %d) AS pool,
-                SUM(step = 'verified' OR customer_paid = 1) AS tong,
+        "SELECT SUM(customer_paid = 1 AND shortlink_id <> %d) AS noi_bo,
+                SUM(customer_paid = 1 AND shortlink_id = %d) AS pool,
+                SUM(customer_paid = 1) AS tong,
                 SUM(customer_paid = 1 AND step <> 'verified' AND verified_at IS NULL AND shortlink_id = %d) AS chot_som
          FROM {$p}shortlink_visits WHERE campaign_id = %d AND created_at >= %s AND created_at < %s",
         $sl, $sl, $sl, (int) $camp_id, $kn[0], $kn[1] ) );

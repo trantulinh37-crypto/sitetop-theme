@@ -253,11 +253,11 @@ add_action( 'wp_ajax_sitetop_customer_get_campaign', function() {
 
     $today = date( 'Y-m-d', strtotime( sitetop_current_time() ) );
     $today_views = (int) $wpdb->get_var( $wpdb->prepare(
-        "SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=%d AND (step='verified' OR customer_paid=1) AND DATE(created_at)=%s", $campaign_id, $today
+        "SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=%d AND customer_paid=1 AND DATE(created_at)=%s", $campaign_id, $today
     ) );
     if ( function_exists( 'sitetop_dc_hn_cua_camp' ) ) $today_views = max( 0, $today_views + sitetop_dc_hn_cua_camp( $campaign_id, $today ) ); // (15/11/2026)
     $total_completed = (int) $wpdb->get_var( $wpdb->prepare(
-        "SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=%d AND (step='verified' OR customer_paid=1)", $campaign_id
+        "SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=%d AND customer_paid=1", $campaign_id
     ) );
     if ( function_exists( 'sitetop_dc_chay_cua_camp_nhieu' ) ) { $_dc = sitetop_dc_chay_cua_camp_nhieu( array( $campaign_id ) ); $total_completed = max( 0, $total_completed + (int) ( $_dc[ $campaign_id ] ?? 0 ) ); } // (15/11/2026)
 
