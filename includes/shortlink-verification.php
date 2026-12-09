@@ -807,7 +807,11 @@ function sitetop_verify_and_pay( $session_id, $code, $customer_only = false ) {
             'step'            => $customer_only ? 'code_shown' : ( $chan_nguon_gia ? 'rejected' : 'verified' ),
             'verified_at'     => $customer_only ? null : sitetop_current_time(),
             'reward_paid'     => ( $should_pay_reward && $user_paid ) ? 1 : 0,
-            'customer_paid'   => ( $customer_paid || $already_charged ) ? 1 : 0,
+            /* 09/12/2026: lượt ĐÃ trừ tiền ở lần chốt sớm ($locked->customer_paid = 1) thì GIỮ cờ 1 dù lần gõ mã
+               sau bị chặn sớm (campaign_inactive / daily_limit_reached làm $should_pay_customer = false nên
+               $already_charged không được đặt). Trước đây cờ bị ghi đè về 0 → khách đã trả tiền mà view
+               không được đếm (1.097 lượt .net, 109 lượt .one, đã nắn dữ liệu 09/12). */
+            'customer_paid'   => ( $customer_paid || $already_charged || (int) $locked->customer_paid === 1 ) ? 1 : 0,
             'reward_amount'   => $user_paid ? $reward_amount : 0,
             'completion_time' => $elapsed,
             'ip_changed'      => $ip_changed ? 1 : 0,

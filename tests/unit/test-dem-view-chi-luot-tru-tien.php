@@ -22,3 +22,6 @@ assert_true( substr_count( $__dv_ver, "AND customer_paid = 1 AND DATE(created_at
 /* Chủ site 09/12: "qua 00h reset traffic/ngày thì Đã chạy không được thay đổi gì" — cron chỉ nâng, không hạ. */
 assert_true( strpos( $__dv_cron, "completed = GREATEST(kc.completed, (SELECT COUNT(*) FROM {\$p}shortlink_visits WHERE campaign_id = kc.id AND customer_paid = 1)" ) !== false,
     'Cron dong bo Da chay: GREATEST(kc.completed, ...) — khong bao gio ha cot completed' );
+/* 09/12/2026 — lượt đã trừ tiền ở lần chốt sớm không được ghi đè cờ customer_paid về 0 ở lần gõ mã bị chặn. */
+assert_true( strpos( $__dv_ver, "'customer_paid'   => ( \$customer_paid || \$already_charged || (int) \$locked->customer_paid === 1 ) ? 1 : 0," ) !== false,
+    'verify_and_pay giu co customer_paid=1 cua lan chot som' );
