@@ -19,3 +19,6 @@ $__dv_cron = (string) file_get_contents( $__dv_goc . '/includes/cron-cleanup.php
 assert_true( strpos( $__dv_cron, "WHERE campaign_id = kc.id AND customer_paid = 1)" ) !== false, 'Cron Da chay dem customer_paid = 1' );
 $__dv_ver = (string) file_get_contents( $__dv_goc . '/includes/shortlink-verification.php' );
 assert_true( substr_count( $__dv_ver, "AND customer_paid = 1 AND DATE(created_at) = %s" ) >= 2, 'Han muc ngay (shortlink-verification) dem customer_paid = 1' );
+/* Chủ site 09/12: "qua 00h reset traffic/ngày thì Đã chạy không được thay đổi gì" — cron chỉ nâng, không hạ. */
+assert_true( strpos( $__dv_cron, "completed = GREATEST(kc.completed, (SELECT COUNT(*) FROM {\$p}shortlink_visits WHERE campaign_id = kc.id AND customer_paid = 1)" ) !== false,
+    'Cron dong bo Da chay: GREATEST(kc.completed, ...) — khong bao gio ha cot completed' );
