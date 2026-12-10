@@ -874,7 +874,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
             <button type="button" class="dest-add" onclick="addDestUrl()">+ Thêm URL</button>
             <div class="dest-hint">Có thể thêm nhiều URL, khác domain cũng được. User phải vào ĐÚNG một trong các URL này mới lấy được mã — nhớ cài mã theo dõi trên tất cả các domain đó.</div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 110px;gap:14px;margin-bottom:16px" id="kwFields">
+        <div style="display:grid;grid-template-columns:1fr 110px 110px;gap:14px;margin-bottom:16px" id="kwFields">
             <div>
                 <label class="cf-label">T&#7915; kh&#243;a c&#7847;n ch&#7841;y <span class="req">*</span></label>
                 <input type="text" name="keyword" class="cf-input" placeholder="T&#7915; kh&#243;a c&#7847;n ch&#7841;y" id="campKeyword">
@@ -883,6 +883,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
                 <label class="cf-label">Traffic/ng&#224;y</label>
                 <input type="number" name="daily_traffic" class="cf-input" id="createDailyTraffic" value="100" min="10" max="5000" oninput="checkDailyMin()">
                 <div id="dailyMinWarn" style="display:none;font-size:11px;color:var(--err);margin-top:4px;font-weight:600">T&#7889;i thi&#7875;u 10 traffic/ng&#224;y</div>
+            </div>
+            <?php /* 11/12/2026: khách tự chọn vị trí trên Google (serp_page), mặc định Trang 1 — admin thấy y như khi admin tự đặt. */ ?>
+            <div>
+                <label class="cf-label">Vị trí trên Google</label>
+                <select name="serp_page" class="cf-input" id="campSerpPage"><?php for($_vp=1;$_vp<=10;$_vp++) echo '<option value="'.$_vp.'">Trang '.$_vp.'</option>'; ?></select>
             </div>
         </div>
         <!-- URL + daily traffic for Direct (shown when kwFields hidden) -->
@@ -1746,6 +1751,10 @@ $acc_verified = function_exists('sitetop_is_email_verified') ? sitetop_is_email_
                     <label class="cf-label">Từ khóa <span id="editKwReq" style="color:var(--err)">*</span></label>
                     <input type="text" id="editCampKeyword" class="cf-input" placeholder="Từ khóa cần chạy">
                 </div>
+                <div id="editSerpCell">
+                    <label class="cf-label">Vị trí trên Google</label>
+                    <select id="editCampSerp" class="cf-input"><?php for($_vp=1;$_vp<=10;$_vp++) echo '<option value="'.$_vp.'">Trang '.$_vp.'</option>'; ?></select>
+                </div>
                 <div style="grid-column:1/-1">
                     <label class="cf-label">URL đích <span style="color:var(--err)">*</span></label>
                     <div id="editDestUrlList"></div>
@@ -2532,9 +2541,12 @@ function editCampaign(id) {
 
         if (c.task_type === 'keyword_search') {
             document.getElementById('editKwCell').style.display = '';
+            document.getElementById('editSerpCell').style.display = '';
+            document.getElementById('editCampSerp').value = String(Math.max(1, Math.min(10, parseInt(c.serp_page, 10) || 1)));
             document.getElementById('editKwFields').style.gridTemplateColumns = '1fr 1fr 100px';
         } else {
             document.getElementById('editKwCell').style.display = 'none';
+            document.getElementById('editSerpCell').style.display = 'none';
             document.getElementById('editKwFields').style.gridTemplateColumns = '1fr 100px';
             document.getElementById('editCampKeyword').value = '';
         }
@@ -2674,6 +2686,7 @@ document.getElementById('editCampForm').addEventListener('submit', function(e) {
     fd.append('nonce', NONCE);
     fd.append('campaign_id', id);
     if (taskType !== 'traffic_direct') fd.append('keyword', document.getElementById('editCampKeyword').value);
+    if (taskType !== 'traffic_direct') fd.append('serp_page', document.getElementById('editCampSerp').value); // vị trí trên Google (11/12/2026)
     destUrlValues('editDestUrlList').forEach(function(u){ fd.append('destination_urls[]', u); });
     fd.append('title', document.getElementById('editCampTitle').value);
     fd.append('daily_traffic', document.getElementById('editCampDaily').value);

@@ -163,6 +163,7 @@ add_action( 'wp_ajax_sitetop_customer_create_campaign', function() {
         'screenshot_mobile_url'  => $screenshot_mobile_url,
         'nocode_screenshot_url'  => $nocode_screenshot_url,
         'step2_image_url'        => ( $traffic_type === '2step' ) ? $step2_image_url : '',
+        'serp_page'              => ( $task_type === 'keyword_search' ) ? max( 1, min( 10, intval( $_POST['serp_page'] ?? 1 ) ) ) : 1, // khách chọn vị trí trên Google (11/12/2026)
         'status'                 => 'pending',
         'created_at'             => sitetop_current_time(),
         'updated_at'             => sitetop_current_time(),
@@ -370,6 +371,11 @@ add_action( 'wp_ajax_sitetop_customer_edit_campaign', function() {
         $new_dt = max( 1, min( 5000, intval( $_POST['daily_traffic'] ) ) );
         if ( $new_dt !== intval( $campaign->daily_traffic ?? 0 ) ) { $needs_reapproval = true; }
         $data['daily_traffic'] = $new_dt;
+    }
+
+    // Vị trí trên Google (11/12/2026): khách tự chỉnh, chỉ camp từ khoá, không bắt duyệt lại.
+    if ( isset( $_POST['serp_page'] ) && $task_type === 'keyword_search' ) {
+        $data['serp_page'] = max( 1, min( 10, intval( $_POST['serp_page'] ) ) );
     }
 
     // Mã cố định — trước đây handler này bỏ qua hoàn toàn fixed_code, nên sửa camp nocode
