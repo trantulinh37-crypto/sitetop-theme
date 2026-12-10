@@ -177,10 +177,10 @@ add_action( 'wp_ajax_sitetop_customer_create_campaign', function() {
         sitetop_send_new_campaign_email( $new_campaign_id );
     }
     // Khách bật TỰ DUYỆT (10/12/2026) → duyệt ngay như admin bấm Duyệt; không qua được kiểm thì vẫn Chờ duyệt.
-    if ( function_exists( 'sitetop_tu_duyet_sau_tao' ) ) sitetop_tu_duyet_sau_tao( $new_campaign_id, $user_id );
+    $_da_tu_duyet = function_exists( 'sitetop_tu_duyet_sau_tao' ) && sitetop_tu_duyet_sau_tao( $new_campaign_id, $user_id );
 
     delete_transient( 'sitetop_eligible_campaigns' );
-    wp_send_json_success( 'Chiến dịch đã được tạo thành công' );
+    wp_send_json_success( $_da_tu_duyet ? 'Chiến dịch đã được tạo và tự động duyệt' : 'Chiến dịch đã được tạo thành công' );
 });
 
 /* ============================================================

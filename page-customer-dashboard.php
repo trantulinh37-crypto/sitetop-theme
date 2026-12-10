@@ -2380,7 +2380,8 @@ document.getElementById('createCampForm')?.addEventListener('submit',function(e)
     btn.disabled=true;btnTxt.textContent='Đang tạo...';
     fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json()}).then(function(r){
         if(r.success){
-            msg.innerHTML='<span style="color:var(--ok)">Chiến dịch đã được tạo! Chờ Admin duyệt.</span>';
+            /* Tự duyệt camp (10/12/2026): máy chủ báo đã duyệt thì không bảo khách chờ Admin nữa. */
+            msg.innerHTML='<span style="color:var(--ok)">'+(String(r.data||'').indexOf('tự động duyệt')>=0?'Chiến dịch đã được tạo và tự động duyệt — đang chạy.':'Chiến dịch đã được tạo! Chờ Admin duyệt.')+'</span>';
             setTimeout(function(){location.reload()},2000);
         }else{
             msg.innerHTML='<span style="color:var(--err)">'+(r.data||'Lỗi')+'</span>';
