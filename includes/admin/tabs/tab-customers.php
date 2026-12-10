@@ -179,6 +179,8 @@ $cust_login_today = (int) $wpdb->get_var($wpdb->prepare(
         <button type="button" class="button button-small" onclick="editUserOpen(<?php echo $row->ID; ?>,'<?php echo esc_js($row->user_login); ?>','<?php echo esc_js($row->display_name); ?>','<?php echo esc_js($row->user_email); ?>','<?php echo esc_js($phone); ?>')" title="Sửa thông tin" style="background:#2563eb;color:#fff;border-color:#2563eb;margin-right:4px"><span class="dashicons dashicons-edit" style="vertical-align:middle;font-size:14px;width:14px;height:14px;line-height:14px"></span></button>
         <button type="button" class="button button-small" onclick="giaOpen(<?php echo (int) $row->ID; ?>,<?php echo esc_attr( wp_json_encode( $row->user_login ) ); ?>,<?php echo esc_attr( wp_json_encode( $gia_rieng ) ); ?>)" title="Giá riêng — giá khách này trả theo từng loại camp" style="margin-right:4px;<?php echo $gia_rieng ? 'color:#7c3aed;border-color:#c4b5fd;font-weight:700' : ''; ?>"><span class="dashicons dashicons-tag" style="vertical-align:middle;font-size:14px;width:14px;height:14px"></span><?php echo $gia_rieng ? ' Giá riêng' : ''; ?></button>
         <button type="button" class="button button-small" onclick="lsdnOpen(<?php echo (int) $row->ID; ?>,<?php echo esc_attr( wp_json_encode( $row->user_login ) ); ?>)" title="Lịch sử đăng nhập" style="margin-right:4px;color:#0f766e;border-color:#5eead4;font-weight:600"><span class="dashicons dashicons-clock" style="vertical-align:middle;font-size:14px;width:14px;height:14px;line-height:14px"></span> Lịch sử ĐN</button>
+        <?php $_td = function_exists('sitetop_khach_tu_duyet') && sitetop_khach_tu_duyet($row->ID); /* Tự duyệt camp (10/12/2026) */ ?>
+        <button type="button" class="button button-small" data-bat="<?php echo $_td ? 1 : 0; ?>" onclick="tuDuyetDoi(this,<?php echo (int) $row->ID; ?>)" title="Tự động duyệt camp khách này tạo — bấm để bật/tắt" style="margin-right:4px;font-weight:600;<?php echo $_td ? 'color:#059669;border-color:#6ee7b7' : 'color:#6b7280'; ?>"><?php echo $_td ? 'Tự duyệt: BẬT' : 'Tự duyệt: TẮT'; ?></button>
         <button type="button" class="button button-small" onclick="loginAsCustomer(<?php echo $row->ID; ?>,'<?php echo esc_js($row->user_login); ?>')" title="Đăng nhập với tư cách khách hàng" style="margin-right:4px"><span class="dashicons dashicons-admin-users" style="vertical-align:middle;font-size:14px;width:14px;height:14px;line-height:14px"></span></button>
         <?php if($is_pending): ?>
         <button type="button" class="button button-small" onclick="activateCustomer(<?php echo $row->ID; ?>,'<?php echo esc_js($row->user_login); ?>',this)" title="Kích hoạt tài khoản khách hàng (chờ Admin duyệt)" style="margin-right:4px;background:#059669;color:#fff;border-color:#059669;font-weight:600"><span class="dashicons dashicons-yes-alt" style="vertical-align:middle;font-size:14px;width:14px;height:14px;line-height:14px"></span> Kích hoạt</button>
@@ -320,6 +322,16 @@ function lsdnOpen(uid, login){
 }
 function giaXoaHet(){ document.querySelectorAll('#giaForm input[type=number]').forEach(function(o){ o.value=''; }); }
 function giaClose(){ document.getElementById('giaModal').innerHTML=''; }
+function tuDuyetDoi(b, uid){ /* Tự duyệt camp theo khách (10/12/2026) — lưu ngay, không tải lại trang */
+    var bat = b.getAttribute('data-bat')==='1' ? 0 : 1;
+    if(!confirm(bat ? 'BẬT tự động duyệt camp cho khách này? Camp khách tạo sẽ chạy ngay, không chờ admin duyệt.' : 'TẮT tự động duyệt? Camp mới của khách này sẽ phải chờ admin duyệt.')) return;
+    b.disabled=true; var fd=new FormData(); fd.append('action','sitetop_admin_tu_duyet'); fd.append('nonce',ADMIN_NONCE); fd.append('user_id',uid); fd.append('bat',bat);
+    fetch(AJAX_URL,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json()}).then(function(r){
+        b.disabled=false; if(!r.success){ alert('Lỗi: '+(r.data||'Không lưu được')); return; }
+        var on=r.data&&r.data.bat?1:0; b.setAttribute('data-bat',on); b.textContent=on?'Tự duyệt: BẬT':'Tự duyệt: TẮT';
+        b.style.color=on?'#059669':'#6b7280'; b.style.borderColor=on?'#6ee7b7':'';
+    }).catch(function(){ b.disabled=false; alert('Lỗi kết nối'); });
+}
 function giaSubmit(e, uid){
     e.preventDefault();
     var form=e.target, msg=document.getElementById('giaMsg'), btn=form.querySelector('button[type=submit]');

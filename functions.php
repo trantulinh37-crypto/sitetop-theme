@@ -875,6 +875,7 @@ $includes = array(
     'cron-cleanup',           // Cron jobs, counter sync
     'class-google-drive-upload', // ImgBB upload + WordPress fallback
     'tien-usd',               // Tiền USER bằng USD (06/10/2026): công tắc, định dạng, chuyển dữ liệu
+    'tu-duyet-camp',          // Tự động duyệt camp theo từng khách hàng (10/12/2026): nút Bật/Tắt tab Khách hàng
     'gia-rieng-khach',        // Giá riêng từng khách hàng (08/10/2026): giá gốc + giá riêng theo 6 loại camp, modal admin, AJAX lưu
     'admin-dashboard',        // Admin AJAX handlers
     'dieu-chinh-da-chay',     // Admin sửa ĐÃ CHẠY camp → khách đồng bộ Tổng Views / Số dư / Đã chi theo phần chênh (15/11/2026)
