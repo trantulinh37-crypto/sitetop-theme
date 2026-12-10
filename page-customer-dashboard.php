@@ -1243,6 +1243,7 @@ $ck_list  = $wpdb->get_results( $wpdb->prepare(
                 <div>
                     <div style="font-weight:600;font-size:13px"><?php echo esc_html($c->keyword ?: $c->title); ?></div>
                     <?php if($domain): ?><div style="font-size:11px;color:var(--txtm)"><?php echo esc_html($domain); ?></div><?php endif; ?>
+                    <?php /* Vị trí trên Google do admin đặt (serp_page) — 11/12/2026 cho khách xem, chỉ camp từ khoá. */ if($tt === 'keyword_search'): ?><div class="camp-serp" style="font-size:11px;color:var(--info);margin-top:2px;white-space:nowrap">Vị trí trên Google: <strong>Trang <?php echo max(1,(int)($c->serp_page ?? 1)); ?></strong></div><?php endif; ?>
                 </div>
             </div>
         </td>
@@ -2457,6 +2458,7 @@ function viewCampaignDetail(id) {
 
         // Meta info
         if (c.reject_reason) html += '<div style="padding:10px 14px;background:#FEF2F2;border:1px solid #FECACA;border-radius:1px;font-size:12px;color:#DC2626;margin-bottom:12px"><strong>Từ chối:</strong> ' + c.reject_reason + '</div>';
+        if ((c.task_type||'keyword_search') === 'keyword_search') html += '<div style="font-size:12px;color:var(--txt);margin-bottom:6px">Vị trí trên Google: <strong style="color:var(--info)">Trang ' + (parseInt(c.serp_page,10)||1) + '</strong></div>';
         html += '<div style="font-size:11px;color:var(--txtm)">Ngày tạo: ' + c.created_at + '</div>';
 
         // Screenshots

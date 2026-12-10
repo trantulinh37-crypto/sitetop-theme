@@ -285,6 +285,7 @@ add_action( 'wp_ajax_sitetop_customer_get_campaign', function() {
         'fixed_code'      => $c->fixed_code,
         'nocode_screenshot_url' => $c->nocode_screenshot_url ?? '',
         'step2_image_url' => $c->step2_image_url ?? '',
+        'serp_page'       => max( 1, (int) ( $c->serp_page ?? 1 ) ), // vị trí trên Google admin đặt (11/12/2026)
     ) );
 });
 
