@@ -12,7 +12,7 @@ $__kk_f = substr( $__kk_s, (int) $__kk_a, $__kk_b - $__kk_a );
 assert_true( $__kk_a !== false && strpos( $__kk_f, "set_transient( 'sitetop_gialap_' . \$sid" ) !== false, 'Gan dau theo phien' );
 assert_true( strpos( $__kk_f, 'user_meta' ) === false, 'Khong ghi user meta khi bat tool' );
 // get_code chặn theo dấu của CHÍNH phiên đó (phiên mới sạch không bị dính).
-$__kk_g = substr( $__kk_s, strpos( $__kk_s, 'function sitetop_ajax_get_code()' ), 4000 );
+$__kk_g = substr( $__kk_s, strpos( $__kk_s, 'function sitetop_ajax_get_code()' ), 6000 );
 assert_true( strpos( $__kk_g, "get_transient( 'sitetop_gialap_' . \$sid )" ) !== false, 'get_code chan theo dau cua phien' );
 // Mở lại shortlink (phiên dùng lại cùng IP) xoá dấu tool của lượt trước -> quay lại làm bình thường là chạy.
 $__kk_v = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/shortlink-functions.php' );

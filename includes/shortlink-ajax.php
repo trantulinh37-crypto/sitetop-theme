@@ -371,6 +371,90 @@ if ( ! function_exists( 'sitetop_thieu_mt_xu_ly' ) ) {
         return true;
     }
 }
+/* WIDGET GIẢ — chặn cứng theo PHIÊN (11/12/2026). Chủ site yêu cầu "soi bypass thật kỹ, chặn cứng
+   bot và user dùng code để bypass, không ảnh hưởng người thật vượt link".
+
+   Mỗi luật dưới đây là một điều widget thật KHÔNG THỂ làm — không phải một nét "giống bot":
+     mtsai     số đo máy mt= sai khuôn _mtDo() (widget luôn gửi đủ 12 mục theo đúng thứ tự,
+               lỗi giữa chừng thì kết bằng 'er'). Công cụ gõ tay: "wd0", "wd0,pfWin32,gl-"…
+     cksai     cú bấm ck= sai khuôn _ckStr (công cụ gửi "sitetopsid").
+     uachrome / uafirefox  UA xưng Chrome/Firefox ≥ 90 mà không có Sec-Fetch-Site — trình duyệt
+               thật từ bản 76/90 luôn gửi header này cho mọi lời gọi tới https; chỉ client tự viết
+               (Python, Postman, công cụ đổi UA) mới thiếu.
+     solech    Sec-Fetch-Site = same-origin mà Origin là tên miền KHÁC máy chủ — trình duyệt không
+               bao giờ tự mâu thuẫn như vậy; chỉ tiện ích/userscript gọi hộ mới ra.
+     xacminh_sid  cổng xác minh nhận session_id do client tự gửi — widget thật để máy chủ tự dò.
+     captcha_tat  gọi cổng captcha khi captcha widget đang TẮT — widget thật không vẽ captcha.
+
+   Đo 09–11/12 trên .net: ~16.000 lượt được trả bình thường không lượt nào dính; dính toàn cụm tài
+   khoản bot quen (Kasumidev1, vietnoname, hanaminikata, Hai2007, aot, chillmod…) và máy 1920x1080
+   NVIDIA dùng chung cho 9 tài khoản. Chỉ gắn dấu 'chac' cho PHIÊN — không khoá tài khoản, không
+   khoá IP; mở lại link là phiên mới. Tắt cả bộ: option chan_widget_gia = 0. */
+if ( ! function_exists( 'sitetop_widget_gia_bat' ) ) {
+    function sitetop_widget_gia_bat() {
+        return (int) sitetop_get_option( 'chan_widget_gia', 1 ) && (int) sitetop_get_option( 'nguon_gia_muc', 2 ) >= 2;
+    }
+}
+if ( ! function_exists( 'sitetop_widget_gia_chot' ) ) {
+    function sitetop_widget_gia_chot( $sid, $ma ) {
+        $sid = (string) $sid;
+        if ( $sid === '' ) return;
+        set_transient( 'sitetop_nguongia_' . $sid, 'chac', 2 * HOUR_IN_SECONDS );
+        sitetop_ghi_vet( $sid, 'nguon_gia', 'loai=chac cong=' . $ma );
+        sitetop_canh_bao_nguon_gia( $sid, $ma, 'chac' );
+    }
+}
+if ( ! function_exists( 'sitetop_mt_dung_khuon' ) ) {
+    function sitetop_mt_dung_khuon( $mt ) {
+        $khuon = array( 'wd' => '[01]', 'pf' => '[A-Za-z0-9_\/.\-]*', 'up' => '[A-Za-z0-9_\/.\-]*', 'sc' => '\d+x\d+',
+            'wi' => '\d+x\d+', 'dp' => '[A-Za-z0-9_\/.\-]*', 'tz' => '[A-Za-z0-9_\/.\-]*', 'hc' => '\d+', 'tp' => '\d+',
+            'pl' => '\d+', 'lg' => '\d+', 'gl' => '[A-Za-z0-9_\/.\-]*' );
+        $ten = array_keys( $khuon );
+        $t   = explode( ',', (string) $mt );
+        $er  = ( end( $t ) === 'er' );
+        if ( $er ) array_pop( $t );
+        if ( count( $t ) > 12 || ( ! $er && count( $t ) !== 12 ) ) return false;
+        foreach ( array_values( $t ) as $i => $x ) {
+            if ( ! preg_match( '/^' . $ten[ $i ] . $khuon[ $ten[ $i ] ] . '$/', $x ) ) return false;
+        }
+        return true;
+    }
+}
+if ( ! function_exists( 'sitetop_ck_dung_khuon' ) ) {
+    function sitetop_ck_dung_khuon( $ck ) {
+        $n = '(-?\d+|NaN)';
+        return (bool) preg_match( '/^d' . $n . ',x' . $n . ',y' . $n . ',m\d+,p[A-Za-z\-]?,t[01],s' . $n . ',v' . $n . ',n\d+$/', (string) $ck );
+    }
+}
+if ( ! function_exists( 'sitetop_widget_gia_dau_hieu' ) ) {
+    function sitetop_widget_gia_dau_hieu() {
+        $mt = trim( (string) wp_unslash( $_POST['mt'] ?? '' ) );
+        if ( $mt !== '' && ! sitetop_mt_dung_khuon( $mt ) ) return 'mtsai';
+        $ck = trim( (string) wp_unslash( $_POST['ck'] ?? '' ) );
+        if ( $ck !== '' && ! sitetop_ck_dung_khuon( $ck ) ) return 'cksai';
+        $sf = strtolower( trim( (string) ( $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '' ) ) );
+        $ua = (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' );
+        if ( $sf === '' ) {
+            if ( strpos( $ua, 'CriOS' ) === false && preg_match( '#Chrome/(\d+)#', $ua, $m ) && (int) $m[1] >= 90 ) return 'uachrome';
+            if ( strpos( $ua, 'FxiOS' ) === false && preg_match( '#Firefox/(\d+)#', $ua, $m ) && (int) $m[1] >= 90 ) return 'uafirefox';
+        }
+        if ( $sf === 'same-origin' ) {
+            $o = strtolower( (string) parse_url( (string) ( $_SERVER['HTTP_ORIGIN'] ?? '' ), PHP_URL_HOST ) );
+            $h = strtolower( (string) preg_replace( '/:\d+$/', '', (string) ( $_SERVER['HTTP_HOST'] ?? '' ) ) );
+            if ( $o !== '' && $h !== '' && $o !== $h ) return 'solech';
+        }
+        return '';
+    }
+}
+if ( ! function_exists( 'sitetop_widget_gia_xu_ly' ) ) {
+    function sitetop_widget_gia_xu_ly( $sid, $cong ) {
+        if ( (string) $sid === '' || ! sitetop_widget_gia_bat() ) return false;
+        $ma = sitetop_widget_gia_dau_hieu();
+        if ( $ma === '' ) return false;
+        sitetop_widget_gia_chot( $sid, $cong . '_' . $ma );
+        return true;
+    }
+}
 if ( ! function_exists( 'sitetop_ban_giao_kieu_mo_trang' ) ) {
     function sitetop_ban_giao_kieu_mo_trang() {
         $d = strtolower( (string) ( $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '' ) );
@@ -809,6 +893,8 @@ function sitetop_ajax_get_code() {
     if ( sitetop_thieu_ck_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     // Xin mã không mang số đo máy (11/12/2026) — xem sitetop_thieu_mt_xu_ly().
     if ( sitetop_thieu_mt_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
+    // Widget giả (11/12/2026) — xem sitetop_widget_gia_dau_hieu().
+    if ( sitetop_widget_gia_xu_ly( $sid, 'xinma' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     // Referer lệch Origin (24/09/2026) — CÙNG câu báo lỗi với lớp trên để không lộ luật nào đã bắt.
     if ( sitetop_ref_lech_xu_ly( $sid, 'xinma' ) === 'chan' ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để lấy mã.' ) );
     $rate = sitetop_rate_limit_check('get_code');
@@ -1900,6 +1986,7 @@ function sitetop_ajax_widget_start_timer() {
     if ( sitetop_mt_bot_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
     if ( sitetop_host_gia_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
     if ( sitetop_thieu_mt_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
+    if ( sitetop_widget_gia_xu_ly( $sid, 'batgio' ) ) wp_send_json_error( array( 'message' => 'Hãy mở trang đích để làm nhiệm vụ.' ) );
 
     $rate = sitetop_rate_limit_check('shortlink_click');
     if ( ! $rate['allowed'] ) wp_send_json_error('Rate limited');
@@ -2228,6 +2315,12 @@ function sitetop_ajax_widget_verify_access() {
        sid_gui: client có tự gửi session_id hay để máy chủ dò — cũng là một nét nhận dạng. */
     sitetop_ghi_vet( $visit->session_id, 'xacminh',
         'sid_gui=' . ( ! empty( $_POST['session_id'] ) ? 'co' : 'khong' ) );
+    // Widget thật không bao giờ tự gửi session_id ở cổng này (11/12/2026) — xem sitetop_widget_gia_dau_hieu().
+    if ( ! empty( $_POST['session_id'] ) && sitetop_widget_gia_bat() ) {
+        sitetop_widget_gia_chot( $visit->session_id, 'xacminh_sid' );
+        $result['reason'] = 'nguon_gia';
+        wp_send_json_success( $result ); return;
+    }
     // Widget chạy trên example.com = công cụ (09/12) — không cấp cờ url_matched.
     if ( sitetop_host_gia_xu_ly( $visit->session_id, 'xacminh' ) ) {
         $result['reason'] = 'nguon_gia';

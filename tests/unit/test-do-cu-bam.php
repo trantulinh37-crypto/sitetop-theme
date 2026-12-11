@@ -8,4 +8,4 @@ assert_true( (bool) preg_match( "/getElementById\\('tno?-btn'\\); if\\(!b\\|\\|!
 assert_true( strpos( $__cb_w, "if(_ckStr&&!data.ck) data.ck=_ckStr;" ) !== false, 'Gui ck kem bat gio + xin ma' );
 assert_true( strpos( $__cb_s, "\$bo[] = 'ck=' . substr( preg_replace( '/[^A-Za-z0-9,\\-]/', '', (string) \$_POST['ck'] ), 0, 80 );" ) !== false, 'May chu ghi ck vao dau vet (loc ky tu, cat 80)' );
 /* 09/12/2026: ck được dùng để CHẶN đúng một chỗ — sitetop_thieu_ck_trung() (có mt mà thiếu ck + không hanhvi). */
-assert_true( substr_count( $__cb_s, "\$_POST['ck']" ) === 4, 'May chu doc ck: 3 cho ghi vet + 1 o sitetop_thieu_ck_trung' );
+assert_true( substr_count( $__cb_s, "\$_POST['ck']" ) === 5, 'May chu doc ck: 3 cho ghi vet + 1 o sitetop_thieu_ck_trung + 1 o sitetop_widget_gia_dau_hieu' );

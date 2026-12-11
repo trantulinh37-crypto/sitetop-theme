@@ -1501,6 +1501,13 @@ function sitetop_ajax_widget_captcha() {
     if ( empty( $session_id ) || ! preg_match( '/^[A-Za-z0-9]{16,64}$/', $session_id ) ) {
         wp_send_json_error( 'bad_session' );
     }
+    /* Captcha widget đang TẮT thì widget thật không vẽ captcha, không bao giờ gọi cổng này (11/12/2026).
+       Ai gọi là bản sao widget cũ của công cụ bypass — gắn dấu phiên, xem sitetop_widget_gia_dau_hieu(). */
+    if ( function_exists( 'sitetop_widget_gia_bat' ) && sitetop_widget_gia_bat()
+         && ! ( get_option( 'sitetop_widget_captcha_enabled', '1' ) === '1' && get_option( 'sitetop_turnstile_site_key', '' ) !== '' ) ) {
+        sitetop_widget_gia_chot( $session_id, 'captcha_tat' );
+        wp_send_json_error( 'captcha_failed' );
+    }
     $ip = function_exists( 'sitetop_get_real_ip' ) ? sitetop_get_real_ip() : ( $_SERVER['REMOTE_ADDR'] ?? '' );
     // Xét ĐÚNG công tắc của cổng này, không mượn công tắc của trang đăng nhập.
     $GLOBALS['sitetop_turnstile_ket_qua'] = array();
