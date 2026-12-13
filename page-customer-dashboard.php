@@ -805,8 +805,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
         </div>
         <div class="qs-step">
             <em>3</em>
+            <?php if ( function_exists( 'sitetop_khach_tu_duyet' ) && sitetop_khach_tu_duyet( $user_id ) ) : ?>
+            <b>Tự động duyệt</b>
+            <span>Chiến dịch tạo mới hoặc chỉnh sửa được duyệt ngay khi đủ số dư.</span>
+            <?php else : ?>
             <b>Chờ duyệt</b>
             <span>Admin duyệt trong vòng 24h. Traffic chạy ngay sau khi duyệt.</span>
+            <?php endif; ?>
         </div>
         <div class="qs-step">
             <em>4</em>
@@ -2502,7 +2507,8 @@ function editCampaign(id) {
             task_type: c.task_type||'keyword_search',
             daily_traffic: String(c.daily_traffic||10),
             fixed_code: c.fixed_code||'',
-            status: c.status||'pending'
+            status: c.status||'pending',
+            tu_duyet: parseInt(c.tu_duyet,10)===1
         };
 
         document.getElementById('editCampId').value = c.id;
@@ -2594,7 +2600,7 @@ function editCheckReapproval() {
         || (document.getElementById('editSsNocodeUrl').value || '') !== ''
         || (document.getElementById('editSsStep2Url').value || '') !== ''
         || document.getElementById('editCampFixedCode').value !== _editOriginal.fixed_code;
-    document.getElementById('editReapprovalNote').style.display = changed ? 'block' : 'none';
+    document.getElementById('editReapprovalNote').style.display = (changed && !_editOriginal.tu_duyet) ? 'block' : 'none'; // khách được bật Tự duyệt: không phải chờ duyệt lại
 }
 
 // Attach change listeners for re-approval check
@@ -2673,7 +2679,7 @@ document.getElementById('editCampForm').addEventListener('submit', function(e) {
     // — bắt customer xác nhận trước khi gửi vì server sẽ reset status về pending
     var newDaily = document.getElementById('editCampDaily').value;
     var origStatus = _editOriginal.status || 'pending';
-    if (newDaily !== _editOriginal.daily_traffic && (origStatus === 'active' || origStatus === 'paused')) {
+    if (!_editOriginal.tu_duyet && newDaily !== _editOriginal.daily_traffic && (origStatus === 'active' || origStatus === 'paused')) {
         if (!confirm('Thay đổi số lượng/ngày sẽ phải duyệt lại!\nBạn có muốn tiếp tục?')) {
             return;
         }

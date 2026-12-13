@@ -279,6 +279,7 @@ add_action( 'wp_ajax_sitetop_customer_get_campaign', function() {
         'completed'       => $total_completed,
         'today_views'     => $today_views,
         'status'          => $c->status,
+        'tu_duyet'        => ( function_exists( 'sitetop_khach_tu_duyet' ) && sitetop_khach_tu_duyet( $user_id ) ) ? 1 : 0, // sửa camp không cần chờ duyệt lại
         'screenshot_desktop_url' => $c->screenshot_desktop_url,
         'screenshot_mobile_url'  => $c->screenshot_mobile_url,
         'created_at'      => $c->created_at,
@@ -433,7 +434,10 @@ add_action( 'wp_ajax_sitetop_customer_edit_campaign', function() {
     $data['user_reward']    = $user_reward;
 
     // Set to pending if significant changes
-    if ( $needs_reapproval && $campaign->status !== 'pending' ) {
+    /* Khách được bật Tự duyệt (13/12/2026): camp đang chạy vẫn ghi 'pending' rồi duyệt ngay bên dưới bằng đúng hàm admin
+       duyệt (kiểm từ khoá + số dư); camp đang tạm dừng thì áp dụng thay đổi và giữ tạm dừng. */
+    $_tu_duyet = function_exists( 'sitetop_khach_tu_duyet' ) && sitetop_khach_tu_duyet( $user_id );
+    if ( $needs_reapproval && $campaign->status !== 'pending' && ! ( $_tu_duyet && $campaign->status === 'paused' ) ) {
         $data['status'] = 'pending';
     }
 
@@ -451,6 +455,14 @@ add_action( 'wp_ajax_sitetop_customer_edit_campaign', function() {
     }
 
     delete_transient( 'sitetop_eligible_campaigns' );
+
+    if ( $_tu_duyet ) {
+        if ( ( $data['status'] ?? $campaign->status ) !== 'pending' ) wp_send_json_success( 'Đã cập nhật chiến dịch' );
+        $_kq_duyet = sitetop_tu_duyet_sau_sua( $campaign_id, $user_id );
+        if ( $_kq_duyet === true ) wp_send_json_success( 'Đã cập nhật và tự động duyệt — thay đổi áp dụng ngay' );
+        wp_send_json_success( 'Đã cập nhật. Chiến dịch đang Chờ duyệt' . ( is_string( $_kq_duyet ) ? ' (chưa tự động duyệt được: ' . $_kq_duyet . ')' : '' ) . '.' );
+    }
+
     $msg = $needs_reapproval && $campaign->status !== 'pending'
         ? 'Đã cập nhật. Chiến dịch chuyển về Chờ duyệt.'
         : 'Đã cập nhật chiến dịch';

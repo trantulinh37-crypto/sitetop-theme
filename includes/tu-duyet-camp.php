@@ -5,6 +5,8 @@
  * Chủ site: nút Bật/Tắt ở tab Khách hàng. BẬT → camp khách tạo được duyệt ngay (gọi đúng
  * sitetop_approve_campaign() như admin bấm Duyệt: kiểm từ khoá, số dư, đơn active, báo cầu nối).
  * Không qua được các kiểm đó (thiếu từ khoá, số dư không đủ) → camp nằm Chờ duyệt như cũ.
+ * SỬA camp (13/12/2026, chủ site): BẬT → sửa xong duyệt + áp dụng ngay, không về Chờ duyệt. Camp đang TẠM DỪNG thì giữ
+ * Tạm dừng (không tự chạy lại, khách bấm Tiếp tục khi muốn). Không qua được kiểm số dư/từ khoá → Chờ duyệt + báo lý do.
  * TẮT (mặc định) → y như hiện tại. Lưu usermeta sitetop_tu_duyet_camp = '1', áp dụng ngay.
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -24,6 +26,20 @@ if ( ! function_exists( 'sitetop_tu_duyet_sau_tao' ) ) {
         if ( is_wp_error( $kq ) ) {
             error_log( 'sitetop tu duyet camp #' . (int) $camp_id . ' khong duyet duoc: ' . $kq->get_error_message() );
             return false;
+        }
+        return true;
+    }
+}
+
+/* Gọi sau khi khách lưu sửa camp và camp đang ở 'pending'. true = đã duyệt, chuỗi = lý do chưa duyệt được, false = khách không bật. */
+if ( ! function_exists( 'sitetop_tu_duyet_sau_sua' ) ) {
+    function sitetop_tu_duyet_sau_sua( $camp_id, $customer_id ) {
+        if ( ! $camp_id || ! sitetop_khach_tu_duyet( $customer_id ) ) return false;
+        if ( ! function_exists( 'sitetop_approve_campaign' ) ) return false;
+        $kq = sitetop_approve_campaign( (int) $camp_id, 0 );
+        if ( is_wp_error( $kq ) ) {
+            error_log( 'sitetop tu duyet sua camp #' . (int) $camp_id . ' khong duyet duoc: ' . $kq->get_error_message() );
+            return $kq->get_error_message();
         }
         return true;
     }
